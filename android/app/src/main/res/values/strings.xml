@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">SharIST</string>
+    <string name="login_title">Entrar</string>
+    <string name="login_username">Nome do utilizador</string>
+    <string name="login_password">Palavra-passe</string>
+    <string name="login_button">Entrar</string>
+    <string name="login_no_account">Ainda não tens conta?</string>
+    <string name="login_register">Regista-te</string>
+    <string name="login_error_empty_fields">Preenche todos os campos</string>
+    <string name="login_error_invalid">Credenciais inválidas</string>
+    <string name="create_title">Criar</string>
+    <string name="create_username">Username</string>
+    <string name="create_name">Nome Completo</string>
+    <string name="create_mail">E-mail</string>
+    <string name="create_button">Criar</string>
+    <string name="main_create">Criar Viagem</string>
+    <string name="main_search">Procurar Viagem</string>
+    <string name="main_see">As minhas Viagens</string>
+    <string name="main_users">Users</string>
+</resources>
