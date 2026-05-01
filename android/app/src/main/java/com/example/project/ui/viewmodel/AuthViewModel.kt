@@ -12,6 +12,12 @@ import kotlinx.coroutines.launch
 
 class AuthViewModel : ViewModel() {
 
+    var currentUserId: String? = null
+        private set
+
+    var currentUserName: String? = null
+        private set
+
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
@@ -21,6 +27,8 @@ class AuthViewModel : ViewModel() {
             try {
                 val response = RetrofitClient.authApi.login(LoginRequest(username, password))
                 if (response.success) {
+                    currentUserId = response.userId
+                    currentUserName = response.name
                     _authState.value = AuthState.Success(response.name ?: "")
                 } else {
                     _authState.value = AuthState.Error(response.message)

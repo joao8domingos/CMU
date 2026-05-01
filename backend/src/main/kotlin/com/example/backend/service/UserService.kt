@@ -1,0 +1,53 @@
+package com.example.backend.service
+
+import com.example.backend.dto.*
+import com.example.backend.repository.RatingRepository
+import com.example.backend.repository.UserRepository
+import com.example.backend.repository.VehicleRepository
+import org.springframework.stereotype.Service
+
+@Service
+class UserService(
+    private val userRepository: UserRepository,
+    private val ratingRepository: RatingRepository,
+    private val vehicleRepository: VehicleRepository
+) {
+    fun getUserProfile(userId: String): UserProfileResponse? {
+        val user = userRepository.findById(userId).orElse(null) ?: return null
+        val ratings = ratingRepository.findByTargetUserId(userId)
+        val vehicles = vehicleRepository.findByUserId(userId)
+
+        val ratingMap = mapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0).toMutableMap()
+        ratings.forEach { ratingMap[it.stars] = (ratingMap[it.stars] ?: 0) + 1 }
+
+        val average = if (ratings.isEmpty()) 0f
+            else ratings.sumOf { it.stars }.toFloat() / ratings.size
+
+        return UserProfileResponse(
+            id = user.id,
+            name = user.name,
+            username = user.username,
+            email = user.email,
+            photoBase64 = user.photoBase64,
+            averageRating = average,
+            totalRatings = ratings.size,
+            ratings = ratingMap,
+            comments = ratings.map { CommentDto(it.authorName, it.stars, it.comment) },
+            vehicles = vehicles.map {
+                VehicleDto(it.id, it.brand, it.model, it.plate, it.capacity, it.photoBase64)
+            }
+        )
+    }
+
+    fun updateUser(userId: String, request: UpdateUserRequest): Boolean {
+        val user = userRepository.findById(userId).orElse(null) ?: return false
+        userRepository.save(user.copy(name = request.name, email = request.email))
+        return true
+    }
+
+    fun updatePhoto(userId: String, photoBase64: String): Boolean {
+        val user = userRepository.findById(userId).orElse(null) ?: return false
+        userRepository.save(user.copy(photoBase64 = photoBase64))
+        return true
+    }
+}

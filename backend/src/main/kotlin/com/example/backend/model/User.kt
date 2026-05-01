@@ -6,9 +6,11 @@ import jakarta.persistence.*
 @Table(name = "users")
 data class User(
     @Id @GeneratedValue(strategy = GenerationType.UUID)
-    val id: String? = null,   
+    val id: String? = null,
     val name: String = "",
     val username: String = "",
     val email: String = "",
-    val passwordHash: String = ""
+    val passwordHash: String = "",
+    @Column(columnDefinition = "TEXT")
+    val photoBase64: String? = null   // foto guardada em base64
 )
