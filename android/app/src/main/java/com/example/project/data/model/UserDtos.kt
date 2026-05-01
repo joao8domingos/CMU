@@ -50,3 +50,15 @@ data class UpdateUserRequest(
     val name: String,
     val email: String
 )
+
+data class UserSettingsResponse(
+    val searchRadiusKm: Int,
+    val showRecurringOnly: Boolean,
+    val currency: String
+)
+
+data class UserSettingsRequest(
+    val searchRadiusKm: Int,
+    val showRecurringOnly: Boolean,
+    val currency: String
+)

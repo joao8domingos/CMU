@@ -12,46 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-
-// --- ViewModel ---
-
-data class SettingsState(
-    val darkTheme: Boolean = false,
-    val defaultSearchRadiusKm: Int = 5,
-    val showRecurringOnly: Boolean = false,
-    val currency: Currency = Currency.EUR
-)
-
-enum class Currency(val label: String) {
-    EUR("Euro (€)"),
-    USD("Dólar ($)"),
-    GBP("Libra (£)")
-}
-
-class SettingsViewModel : ViewModel() {
-    private val _state = MutableStateFlow(SettingsState())
-    val state: StateFlow<SettingsState> = _state.asStateFlow()
-
-    fun setDarkTheme(enabled: Boolean) {
-        _state.value = _state.value.copy(darkTheme = enabled)
-    }
-    fun setDefaultSearchRadius(km: Int) {
-        _state.value = _state.value.copy(defaultSearchRadiusKm = km)
-    }
-    fun setShowRecurringOnly(enabled: Boolean) {
-        _state.value = _state.value.copy(showRecurringOnly = enabled)
-    }
-    fun setCurrency(currency: Currency) {
-        _state.value = _state.value.copy(currency = currency)
-    }
-}
-
-// --- UI ---
+import com.example.project.ui.viewmodel.Currency
+import com.example.project.ui.viewmodel.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,25 +39,31 @@ fun SettingsScreen(
             )
         }
     ) { paddingValues ->
+
+        if (state.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            return@Scaffold
+        }
+
         Column(
             modifier = Modifier
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
         ) {
 
-            // --- APARÊNCIA ---
-            SettingsSectionHeader(title = "Aparência", icon = Icons.Default.Palette)
+            state.errorMessage?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
 
-            SettingsToggleRow(
-                label = "Tema escuro",
-                description = "Usar tema escuro na app",
-                checked = state.darkTheme,
-                onCheckedChange = { viewModel.setDarkTheme(it) }
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-
-            // --- PESQUISA ---
             SettingsSectionHeader(title = "Pesquisa", icon = Icons.Default.Search)
 
             SettingsToggleRow(
@@ -106,7 +75,7 @@ fun SettingsScreen(
 
             SettingsSliderRow(
                 label = "Raio de pesquisa padrão",
-                description = "Usado ao procurar viagens próximas: ${state.defaultSearchRadiusKm} km",
+                description = "${state.defaultSearchRadiusKm} km",
                 value = state.defaultSearchRadiusKm.toFloat(),
                 valueRange = 1f..50f,
                 onValueChange = { viewModel.setDefaultSearchRadius(it.toInt()) }
@@ -114,7 +83,6 @@ fun SettingsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
-            // --- PAGAMENTOS ---
             SettingsSectionHeader(title = "Pagamentos", icon = Icons.Default.Euro)
 
             SettingsDropdownRow(
@@ -130,8 +98,6 @@ fun SettingsScreen(
         }
     }
 }
-
-// --- Componentes auxiliares ---
 
 @Composable
 private fun SettingsSectionHeader(title: String, icon: ImageVector) {

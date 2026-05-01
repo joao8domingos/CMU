@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.project.data.model.UserSession
 
 class AuthViewModel : ViewModel() {
 
@@ -29,6 +30,10 @@ class AuthViewModel : ViewModel() {
                 if (response.success) {
                     currentUserId = response.userId
                     currentUserName = response.name
+
+                    UserSession.userId = response.userId
+                    UserSession.userName = response.name
+
                     _authState.value = AuthState.Success(response.name ?: "")
                 } else {
                     _authState.value = AuthState.Error(response.message)

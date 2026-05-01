@@ -5,10 +5,11 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
     private val retrofit = Retrofit.Builder()
-        .baseUrl("http://127.0.0.1:8080/")  // 10.0.2.2 = localhost no emulador
+        .baseUrl("http://10.0.2.2:8080/")  // 10.0.2.2 = localhost no emulador
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
     val authApi: AuthApi = retrofit.create(AuthApi::class.java)
     val userApi: UserApi = retrofit.create(UserApi::class.java)
+    val settingsApi: SettingsApi = retrofit.create(SettingsApi::class.java)
 }

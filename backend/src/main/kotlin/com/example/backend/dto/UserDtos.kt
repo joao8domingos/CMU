@@ -50,3 +50,4 @@ data class RatingRequest(
 data class PhotoRequest(
     val photoBase64: String
 )
+
