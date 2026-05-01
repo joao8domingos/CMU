@@ -17,4 +17,13 @@
     <string name="main_search">Procurar Viagem</string>
     <string name="main_see">As minhas Viagens</string>
     <string name="main_users">Users</string>
+
+    <string name="settings_title">Definições</string>
+    <string name="settings_back">Voltar</string>
+    <string name="settings_section_search">Pesquisa</string>
+    <string name="settings_section_payments">Pagamentos</string>
+
+    <string name="settings_radius_label">Raio de pesquisa padrão</string>
+    <string name="settings_currency_label">Moeda</string>
+    <string name="settings_currency_desc">Moeda usada para mostrar custos das viagens</string>
 </resources>

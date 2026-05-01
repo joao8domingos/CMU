@@ -11,8 +11,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.project.R
 import com.example.project.ui.viewmodel.Currency
 import com.example.project.ui.viewmodel.SettingsViewModel
 
@@ -27,12 +29,12 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Definições") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar"
+                            contentDescription = stringResource(R.string.settings_back)
                         )
                     }
                 }
@@ -64,17 +66,14 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSectionHeader(title = "Pesquisa", icon = Icons.Default.Search)
-
-            SettingsToggleRow(
-                label = "Mostrar apenas viagens recorrentes",
-                description = "Filtra resultados para viagens diárias ou semanais",
-                checked = state.showRecurringOnly,
-                onCheckedChange = { viewModel.setShowRecurringOnly(it) }
+            SettingsSectionHeader(
+                title = stringResource(R.string.settings_section_search),
+                icon = Icons.Default.Search
             )
 
+
             SettingsSliderRow(
-                label = "Raio de pesquisa padrão",
+                label = stringResource(R.string.settings_radius_label),
                 description = "${state.defaultSearchRadiusKm} km",
                 value = state.defaultSearchRadiusKm.toFloat(),
                 valueRange = 1f..50f,
@@ -83,11 +82,14 @@ fun SettingsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
-            SettingsSectionHeader(title = "Pagamentos", icon = Icons.Default.Euro)
+            SettingsSectionHeader(
+                title = stringResource(R.string.settings_section_payments),
+                icon = Icons.Default.Euro
+            )
 
             SettingsDropdownRow(
-                label = "Moeda",
-                description = "Moeda usada para mostrar custos das viagens",
+                label = stringResource(R.string.settings_currency_label),
+                description = stringResource(R.string.settings_currency_desc),
                 selectedOption = state.currency,
                 options = Currency.entries,
                 displayLabel = { it.label },

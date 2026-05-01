@@ -18,7 +18,6 @@ enum class Currency(val label: String) {
 
 data class SettingsState(
     val defaultSearchRadiusKm: Int = 5,
-    val showRecurringOnly: Boolean = false,
     val currency: Currency = Currency.EUR,
     val isLoading: Boolean = false,
     val errorMessage: String? = null
@@ -42,7 +41,7 @@ class SettingsViewModel : ViewModel() {
                 val response = RetrofitClient.settingsApi.getSettings(userId)
                 _state.value = SettingsState(
                     defaultSearchRadiusKm = response.searchRadiusKm,
-                    showRecurringOnly = response.showRecurringOnly,
+
                     currency = Currency.valueOf(response.currency)
                 )
             } catch (e: Exception) {
@@ -63,7 +62,6 @@ class SettingsViewModel : ViewModel() {
                     userId,
                     UserSettingsRequest(
                         searchRadiusKm = _state.value.defaultSearchRadiusKm,
-                        showRecurringOnly = _state.value.showRecurringOnly,
                         currency = _state.value.currency.name
                     )
                 )
@@ -78,10 +76,6 @@ class SettingsViewModel : ViewModel() {
         saveSettings()
     }
 
-    fun setShowRecurringOnly(enabled: Boolean) {
-        _state.value = _state.value.copy(showRecurringOnly = enabled)
-        saveSettings()
-    }
 
     fun setCurrency(currency: Currency) {
         _state.value = _state.value.copy(currency = currency)
