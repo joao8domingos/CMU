@@ -1,0 +1,107 @@
+package com.example.project.ui.viewmodel
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.project.data.model.*
+import com.example.project.data.remote.RetrofitClient
+import com.example.project.utils.NetworkUtils
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.InputStream
+
+class ProfileViewModel : ViewModel() {
+
+    private val _profileState = MutableStateFlow<ProfileState>(ProfileState.Loading)
+    val profileState: StateFlow<ProfileState> = _profileState.asStateFlow()
+
+    private val _actionState = MutableStateFlow<ActionState>(ActionState.Idle)
+    val actionState: StateFlow<ActionState> = _actionState.asStateFlow()
+
+    fun loadProfile(userId: String) {
+        viewModelScope.launch {
+            _profileState.value = ProfileState.Loading
+            try {
+                val profile = RetrofitClient.userApi.getProfile(userId)
+                _profileState.value = ProfileState.Success(profile)
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileViewModel", "Erro: ${e.message}")
+                _profileState.value = ProfileState.Error("Erro ao carregar perfil")
+            }
+        }
+    }
+
+    fun updatePhoto(userId: String, uri: Uri, context: Context) {
+        viewModelScope.launch {
+            try {
+                val inputStream: InputStream? = context.contentResolver.openInputStream(uri)
+                val bytes = inputStream?.readBytes() ?: return@launch
+                val base64 = Base64.encodeToString(bytes, Base64.DEFAULT)
+                RetrofitClient.userApi.updatePhoto(userId, PhotoRequest(base64))
+                loadProfile(userId)  // recarrega o perfil
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileViewModel", "Erro foto: ${e.message}")
+            }
+        }
+    }
+
+    fun addVehicle(userId: String, request: AddVehicleRequest) {
+        viewModelScope.launch {
+            _actionState.value = ActionState.Loading
+            try {
+                RetrofitClient.userApi.addVehicle(userId, request)
+                _actionState.value = ActionState.Success
+                loadProfile(userId)
+            } catch (e: Exception) {
+                _actionState.value = ActionState.Error("Erro ao adicionar veículo")
+            }
+        }
+    }
+
+    fun removeVehicle(userId: String, vehicleId: String) {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.userApi.removeVehicle(userId, vehicleId)
+                loadProfile(userId)
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileViewModel", "Erro ao remover veículo: ${e.message}")
+            }
+        }
+    }
+
+    fun submitRating(targetUserId: String, authorUserId: String, stars: Int, comment: String) {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.userApi.submitRating(
+                    targetUserId,
+                    RatingRequest(authorUserId, stars, comment)
+                )
+                loadProfile(targetUserId)
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileViewModel", "Erro ao avaliar: ${e.message}")
+            }
+        }
+    }
+
+    fun resetActionState() {
+        _actionState.value = ActionState.Idle
+    }
+}
+
+sealed class ProfileState {
+    object Loading : ProfileState()
+    data class Success(val profile: UserProfileResponse) : ProfileState()
+    data class Error(val message: String) : ProfileState()
+}
+
+sealed class ActionState {
+    object Idle : ActionState()
+    object Loading : ActionState()
+    object Success : ActionState()
+    data class Error(val message: String) : ActionState()
+}

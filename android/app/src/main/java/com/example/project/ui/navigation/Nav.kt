@@ -160,25 +160,25 @@ fun AppNavigation() {
         }
 
         composable(Screen.Account.route) {
-           ProfileScreen (
-               onBackClick = {
-                   navController.navigate(Screen.Main.route) {       
-                       popUpTo(Screen.Main.route) { inclusive = true }
-                   }
-               },
-               onLogOutClick = {
-                   navController.navigate(Screen.Login.route) {
-                       popUpTo(Screen.Main.route) { inclusive = true }
-                   }
-               },
+            ProfileScreen(
+                userId = authViewModel.currentUserId ?: "",
+                isOwnProfile = true,
+                currentUserId = authViewModel.currentUserId,
 
-               onSettingsClick = {
-                   navController.navigate(Screen.Settings.route)
-               }
+                onBackClick = {
+                    navController.popBackStack()
+                },
 
+                onLogOutClick = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Main.route) { inclusive = true }
+                    }
+                },
 
-           )
-
+                onSettingsClick = {
+                    navController.navigate(Screen.Settings.route)
+                }
+            )
         }
 
     }

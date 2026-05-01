@@ -21,68 +21,76 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import com.example.project.R
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.ui.text.font.FontWeight
+import com.example.project.ui.viewmodel.ProfileViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.project.ui.viewmodel.ProfileState
+import com.example.project.ui.viewmodel.ActionState
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import com.example.project.ui.components.ProfileContent
 
 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
+    userId: String,
+    currentUserId: String? = null,
     onBackClick: () -> Unit,
     onLogOutClick: () -> Unit,
     onSettingsClick: () -> Unit,
     isOwnProfile: Boolean = true,
-    onEditClick: () -> Unit = {},
-    onRateClick: () -> Unit = {}
+    profileViewModel: ProfileViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val profileState by profileViewModel.profileState.collectAsState()
+
+    LaunchedEffect(userId) {
+        profileViewModel.loadProfile(userId)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-
+                title = { Text("Perfil") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
                     }
                 },
-
                 actions = {
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
-                    }
-
                     if (isOwnProfile) {
-                        TextButton(onClick = onEditClick) {
-                            Text("Editar")
-                        }
-                    } else {
-                        TextButton(onClick = onRateClick) {
-                            Text("Avaliar")
-                        }
-                    }
-
-                    IconButton(onClick = onLogOutClick) {
-                        Icon(Icons.Default.Logout, contentDescription = "Log Out")
+                        TextButton(onClick = onLogOutClick) { Text("Sair") }
                     }
                 }
             )
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .padding(16.dp)
-                .fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.login_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(bottom = 32.dp)
-            )
+
+        when (val state = profileState) {
+            is ProfileState.Loading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            is ProfileState.Error -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(state.message, color = MaterialTheme.colorScheme.error)
+                }
+            }
+
+            is ProfileState.Success -> {
+                ProfileContent(
+                    profile = state.profile,
+                    isOwnProfile = isOwnProfile,
+                    currentUserId = currentUserId,
+                    context = context,
+                    paddingValues = paddingValues,
+                    viewModel = profileViewModel
+                )
+            }
+
         }
 
     }
