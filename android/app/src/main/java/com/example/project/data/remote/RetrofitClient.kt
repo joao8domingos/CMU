@@ -1,0 +1,13 @@
+package com.example.project.data.remote
+
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+object RetrofitClient {
+    private val retrofit = Retrofit.Builder()
+        .baseUrl("http://127.0.0.1:8080/")  // 10.0.2.2 = localhost no emulador
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+
+    val authApi: AuthApi = retrofit.create(AuthApi::class.java)
+}

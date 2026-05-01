@@ -17,11 +17,14 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import com.example.project.R
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.ui.text.font.FontWeight
+import com.example.project.ui.viewmodel.AuthViewModel
+import com.example.project.ui.viewmodel.AuthState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginClick: (username: String, password: String) -> Unit,
+    viewModel: AuthViewModel,
+    onLoginSuccess: () -> Unit,
     onRegisterClick: () -> Unit
 ) {
     var username by remember { mutableStateOf("") }
@@ -30,6 +33,19 @@ fun LoginScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val emptyFieldsError = stringResource(R.string.login_error_empty_fields)
+    val authState by viewModel.authState.collectAsState()
+
+    // observa mudanças de estado
+    LaunchedEffect(authState) {
+        when (val state = authState) {
+            is AuthState.Success -> {
+                viewModel.resetState()
+                onLoginSuccess()
+            }
+            is AuthState.Error -> errorMessage = state.message
+            else -> {}
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -101,7 +117,8 @@ fun LoginScreen(
                     if (username.isBlank() || password.isBlank()) {
                         errorMessage = emptyFieldsError
                     } else {
-                        onLoginClick(username, password)
+                        //onLoginClick(username, password)
+                        viewModel.login(username, password)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

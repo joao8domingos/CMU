@@ -1,13 +1,11 @@
 package com.example.project.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -16,16 +14,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import com.example.project.R
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.ui.text.font.FontWeight
+import com.example.project.ui.viewmodel.AuthViewModel
+import com.example.project.ui.viewmodel.AuthState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegisterScreen(
-    onCreateClick: (name: String, username: String, password: String, mail: String) -> Unit,
+    viewModel: AuthViewModel,
+    onCreateSuccess: () -> Unit,   // ← só navega quando há sucesso
     onBackClick: () -> Unit
 ) {
-
     var name by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -34,14 +32,23 @@ fun RegisterScreen(
     var mail by remember { mutableStateOf("") }
 
     val emptyFieldsError = stringResource(R.string.login_error_empty_fields)
+    val authState by viewModel.authState.collectAsState()
 
+    LaunchedEffect(authState) {
+        when (val state = authState) {
+            is AuthState.Success -> {
+                viewModel.resetState()
+                onCreateSuccess()  // ← só navega aqui
+            }
+            is AuthState.Error -> errorMessage = state.message
+            else -> {}
+        }
+    }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text(stringResource(R.string.app_name))
-                },
+                title = { Text(stringResource(R.string.app_name)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -103,16 +110,12 @@ fun RegisterScreen(
                 label = { Text(stringResource(R.string.login_password)) },
                 singleLine = true,
                 visualTransformation = if (passwordVisible)
-                    VisualTransformation.None
-                else
-                    PasswordVisualTransformation(),
+                    VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible)
-                                Icons.Filled.Visibility
-                            else
-                                Icons.Filled.VisibilityOff,
+                                Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                             contentDescription = null
                         )
                     }
@@ -136,7 +139,7 @@ fun RegisterScreen(
                     if (username.isBlank() || password.isBlank() || name.isBlank() || mail.isBlank()) {
                         errorMessage = emptyFieldsError
                     } else {
-                        onCreateClick( name,username, password, mail)
+                        viewModel.register(name, username, password, mail)  // ← só chama o register
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -147,5 +150,4 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
-
 }

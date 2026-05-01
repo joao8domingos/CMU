@@ -68,6 +68,7 @@ import com.example.project.ui.screens.LoginScreen
 import com.example.project.ui.screens.RegisterScreen
 import com.example.project.ui.screens.MainScreen
 import com.example.project.ui.screens.ProfileScreen
+import com.example.project.ui.viewmodel.AuthViewModel
 
 
 sealed class Screen(val route: String) {
@@ -91,6 +92,7 @@ sealed class Screen(val route: String) {
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val authViewModel: AuthViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -98,8 +100,11 @@ fun AppNavigation() {
     ) {
         composable(Screen.Login.route) {
             LoginScreen(
-                onLoginClick = { username, password ->
-                    navController.navigate(Screen.Main.route)
+                viewModel = authViewModel,
+                onLoginSuccess = {
+                    navController.navigate(Screen.Main.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
                 },
                 onRegisterClick = {
                     navController.navigate(Screen.Register.route)
@@ -108,16 +113,15 @@ fun AppNavigation() {
         }
 
         composable(Screen.Register.route) {
-           RegisterScreen(
-                onCreateClick = {name, username, password, mail ->
+            RegisterScreen(
+                viewModel = authViewModel,
+                onCreateSuccess = {
                     navController.navigate(Screen.Login.route) {
-                                    popUpTo(Screen.Register.route) { inclusive = true }
+                        popUpTo(Screen.Register.route) { inclusive = true }
                     }
                 },
-
-               onBackClick = { navController.popBackStack() }
-           )
-
+                onBackClick = { navController.popBackStack() }
+            )
         }
 
         composable(Screen.Main.route) {
