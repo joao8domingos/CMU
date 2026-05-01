@@ -23,3 +23,4 @@ data class UserComment(
     val author: String,
     val rating: Int
 )
+

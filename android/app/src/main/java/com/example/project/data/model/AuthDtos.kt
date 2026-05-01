@@ -18,3 +18,8 @@ data class AuthResponse(
     val userId: String?,
     val name: String?
 )
+
+object UserSession {
+    var userId: String? = null
+    var userName: String? = null
+}

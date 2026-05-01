@@ -13,4 +13,7 @@ data class User(
     val passwordHash: String = "",
     @Column(columnDefinition = "TEXT")
     val photoBase64: String? = null   // foto guardada em base64
+    val searchRadiusKm: Int = 5,
+    val showRecurringOnly: Boolean = false,
+    val currency: String = "EUR"
 )
