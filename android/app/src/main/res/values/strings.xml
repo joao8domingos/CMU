@@ -26,4 +26,42 @@
     <string name="settings_radius_label">Raio de pesquisa padrão</string>
     <string name="settings_currency_label">Moeda</string>
     <string name="settings_currency_desc">Moeda usada para mostrar custos das viagens</string>
+
+    <!-- Criar uma Viagem -->
+    <string name="create_ride_title">Criar Viagem</string>
+    <string name="create_ride_back">Voltar</string>
+    <string name="create_ride_section_route">Rota</string>
+    <string name="create_ride_section_schedule">Horário</string>
+    <string name="create_ride_section_vehicle">Veículo</string>
+    <string name="create_ride_section_conditions">Condições</string>
+    <string name="create_ride_section_notes">Notas (opcional)</string>
+    <string name="create_ride_departure">Ponto de partida *</string>
+    <string name="create_ride_arrival">Ponto de chegada *</string>
+    <string name="create_ride_pick_location">Toca para escolher no mapa</string>
+    <string name="create_ride_favorite">Marcar como favorito</string>
+    <string name="create_ride_add_location_photo">Foto da localização (opcional)</string>
+    <string name="create_ride_remove_photo">Remover foto</string>
+    <string name="create_ride_select_date">Selecionar data *</string>
+    <string name="create_ride_departure_time">Hora partida *</string>
+    <string name="create_ride_arrival_time">Hora chegada *</string>
+    <string name="create_ride_recurrence">Recorrência</string>
+    <string name="create_ride_plate">Matrícula *</string>
+    <string name="create_ride_vehicle_photos">Fotos do veículo (opcional)</string>
+    <string name="create_ride_add_vehicle_photo">Adicionar foto</string>
+    <string name="create_ride_cost">Custo (€) *</string>
+    <string name="create_ride_capacity">Lugares *</string>
+    <string name="create_ride_cancellation">Cancelamento sem penalização: %dh antes</string>
+    <string name="create_ride_notes_hint">Ex: não fumar, música à escolha…</string>
+    <string name="create_ride_button">Criar Viagem</string>
+    <string name="create_ride_ok">OK</string>
+    <string name="create_ride_cancel">Cancelar</string>
+    <string name="create_ride_search_address">Pesquisar morada</string>
+    <string name="create_ride_search">Pesquisar</string>
+    <string name="create_ride_favorites_title">⭐ Localizações favoritas</string>
+    <string name="create_ride_favorites_button">Localizações favoritas</string>
+    <string name="create_ride_confirm">Confirmar</string>
+    <string name="create_ride_departure_picker_title">Ponto de partida</string>
+    <string name="create_ride_arrival_picker_title">Ponto de chegada</string>
+    <string name="create_ride_departure_time_picker_title">Hora de partida</string>
+    <string name="create_ride_arrival_time_picker_title">Hora estimada de chegada</string>
 </resources>

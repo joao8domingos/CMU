@@ -70,6 +70,7 @@ import com.example.project.ui.screens.MainScreen
 import com.example.project.ui.screens.ProfileScreen
 import com.example.project.ui.viewmodel.AuthViewModel
 import com.example.project.ui.screens.SettingsScreen
+import com.example.project.ui.screens.CreateRideScreen
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -155,6 +156,12 @@ fun AppNavigation() {
 
         composable(Screen.Settings.route) {
             SettingsScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.CreateRide.route) {
+            CreateRideScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

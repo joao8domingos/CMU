@@ -12,4 +12,6 @@ object RetrofitClient {
     val authApi: AuthApi = retrofit.create(AuthApi::class.java)
     val userApi: UserApi = retrofit.create(UserApi::class.java)
     val settingsApi: SettingsApi = retrofit.create(SettingsApi::class.java)
+
+    val rideApi: RideApi = retrofit.create(RideApi::class.java)
 }

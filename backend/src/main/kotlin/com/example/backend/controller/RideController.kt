@@ -1,0 +1,35 @@
+package com.example.backend.controller
+
+import com.example.backend.dto.CreateRideRequest
+import com.example.backend.dto.FavoriteLocationResponse
+import com.example.backend.dto.RideResponse
+import com.example.backend.service.RideService
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.*
+
+@RestController
+@RequestMapping("/rides")
+@CrossOrigin(origins = ["*"])
+class RideController(private val rideService: RideService) {
+
+    @PostMapping
+    fun createRide(@RequestBody request: CreateRideRequest): ResponseEntity<RideResponse> {
+        return try {
+            ResponseEntity.ok(rideService.createRide(request))
+        } catch (e: Exception) {
+            ResponseEntity.badRequest().build()
+        }
+    }
+
+    @GetMapping("/driver/{driverUserId}")
+    fun getRidesByDriver(
+        @PathVariable driverUserId: String
+    ): ResponseEntity<List<RideResponse>> =
+        ResponseEntity.ok(rideService.getRidesByDriver(driverUserId))
+
+    @GetMapping("/driver/{driverUserId}/favorites")
+    fun getFavoriteLocations(
+        @PathVariable driverUserId: String
+    ): ResponseEntity<List<FavoriteLocationResponse>> =
+        ResponseEntity.ok(rideService.getFavoriteLocations(driverUserId))
+}
