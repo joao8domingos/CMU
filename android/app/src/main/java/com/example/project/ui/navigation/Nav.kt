@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.example.project.ui.screens.AddVehicle
 
 import com.example.project.ui.screens.LoginScreen
 import com.example.project.ui.screens.RegisterScreen
@@ -71,6 +72,7 @@ import com.example.project.ui.screens.ProfileScreen
 import com.example.project.ui.viewmodel.AuthViewModel
 import com.example.project.ui.screens.SettingsScreen
 import com.example.project.ui.screens.CreateRideScreen
+import com.example.project.ui.viewmodel.ProfileViewModel
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -88,12 +90,15 @@ sealed class Screen(val route: String) {
     object SeeRide : Screen("see_ride")
 
     object Users : Screen("users")
+
+    object AddVehicle : Screen("add/vehicle")
 }
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val authViewModel: AuthViewModel = viewModel()
+    val profileViewModel: ProfileViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -184,7 +189,21 @@ fun AppNavigation() {
 
                 onSettingsClick = {
                     navController.navigate(Screen.Settings.route)
-                }
+                },
+
+                onAddVehicleClick = {
+                    navController.navigate(Screen.AddVehicle.route)
+                },
+
+                profileViewModel = profileViewModel
+            )
+        }
+
+        composable(Screen.AddVehicle.route) {
+            AddVehicle(
+                userId = authViewModel.currentUserId ?: "",
+                viewModel = profileViewModel,
+                onBackClick = { navController.popBackStack() }
             )
         }
 

@@ -40,7 +40,8 @@ fun ProfileScreen(
     onLogOutClick: () -> Unit,
     onSettingsClick: () -> Unit,
     isOwnProfile: Boolean = true,
-    profileViewModel: ProfileViewModel = viewModel()
+    profileViewModel: ProfileViewModel = viewModel(),
+    onAddVehicleClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val profileState by profileViewModel.profileState.collectAsState()
@@ -87,7 +88,8 @@ fun ProfileScreen(
                     currentUserId = currentUserId,
                     context = context,
                     paddingValues = paddingValues,
-                    viewModel = profileViewModel
+                    viewModel = profileViewModel,
+                    onAddVehicleClick = onAddVehicleClick
                 )
             }
 

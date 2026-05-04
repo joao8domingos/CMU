@@ -19,11 +19,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.example.project.ui.viewmodel.ProfileViewModel
 import com.example.project.data.model.UserProfileResponse
+import androidx.compose.foundation.lazy.LazyColumn
+
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
+import com.example.project.utils.NetworkUtils
+import android.widget.RatingBar
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.res.stringResource
+import com.example.project.R
 
 
 @Composable
 fun ProfileContent(
+    onAddVehicleClick: () -> Unit = {},
     profile: UserProfileResponse,
     isOwnProfile: Boolean,
     currentUserId: String?,
@@ -31,5 +46,115 @@ fun ProfileContent(
     paddingValues: PaddingValues,
     viewModel: ProfileViewModel
 ) {
+
+    var showAddVehicleDialog by remember { mutableStateOf(false) }
+    var showRatingDialog by remember { mutableStateOf(false) }
+    val isWifi = remember { NetworkUtils.isOnWifi(context) }
+
+    // launcher para escolher foto da galeria
+    val photoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { viewModel.updatePhoto(profile.id ?: "", it, context) }
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .padding(paddingValues)
+            .fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Foto e nome
+        item {
+            Spacer(modifier = Modifier.height(24.dp))
+            ProfilePhotoComposable(
+                photoBase64 = profile.photoBase64,
+                isWifi = isWifi,
+                onClick = { if (isOwnProfile) photoLauncher.launch("image/*") }
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                profile.name, style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "⭐ ${profile.averageRating} (${profile.totalRatings})",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        // Info básica
+        item {
+            ProfileSection(title = stringResource(R.string.profile_content_inf)) {
+                ProfileInfoRow("📧", profile.email)
+                Spacer(modifier = Modifier.height(8.dp))
+                ProfileInfoRow("👤", "@${profile.username}")
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // Veículos
+        item {
+            ProfileSection(title = stringResource(R.string.profile_content_cars)) {
+                if (profile.vehicles.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.profile_content_without_cars),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    profile.vehicles.forEach { vehicle ->
+                        VehicleCard(vehicle = vehicle, isWifi)
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+                if (isOwnProfile) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onAddVehicleClick,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text(stringResource(R.string.profile_content_more_cars))
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // Histograma de ratings
+        item {
+            ProfileSection(title = stringResource(R.string.profile_content_ratings)) {
+                (5 downTo 1).forEach { stars ->
+                    //val count = profile.ratings[stars] ?: 0
+                    val count = 0
+                    val total = profile.ratings.values.sum().takeIf { it > 0 } ?: 1
+                    RatingBar(stars = stars, count = count, fraction = count.toFloat() / total)
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // Comentários
+        item {
+            ProfileSection(title = stringResource(R.string.profile_content_comments)) {
+                if (profile.comments.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.profile_content_no_comments),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        items(profile.comments) { comment ->
+            CommentCard(comment = comment)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+
+    }
 
 }

@@ -58,6 +58,7 @@ class ProfileViewModel : ViewModel() {
                 _actionState.value = ActionState.Success
                 loadProfile(userId)
             } catch (e: Exception) {
+                android.util.Log.e("ProfileViewModel", "Erro ao adicionar veículo: ${e.message}")
                 _actionState.value = ActionState.Error("Erro ao adicionar veículo")
             }
         }

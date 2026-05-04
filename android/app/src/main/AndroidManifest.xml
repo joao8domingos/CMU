@@ -22,7 +22,6 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyAkXkx91A94zsdGrJTLt4Cnfy9wL9A3f28" />
 
-
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -30,7 +29,6 @@
             android:theme="@style/Theme.Project">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>

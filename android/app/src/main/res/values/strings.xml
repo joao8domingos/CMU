@@ -22,7 +22,6 @@
     <string name="settings_back">Voltar</string>
     <string name="settings_section_search">Pesquisa</string>
     <string name="settings_section_payments">Pagamentos</string>
-
     <string name="settings_radius_label">Raio de pesquisa padrão</string>
     <string name="settings_currency_label">Moeda</string>
     <string name="settings_currency_desc">Moeda usada para mostrar custos das viagens</string>
@@ -64,4 +63,19 @@
     <string name="create_ride_arrival_picker_title">Ponto de chegada</string>
     <string name="create_ride_departure_time_picker_title">Hora de partida</string>
     <string name="create_ride_arrival_time_picker_title">Hora estimada de chegada</string>
+
+    <!-- Perfil -->
+    <string name="profile_content_inf">Informação</string>
+    <string name="profile_content_cars">🚗 Veículos</string>
+    <string name="profile_content_without_cars">Sem veículos registados</string>
+    <string name="profile_content_more_cars">+ Adicionar Veículo</string>
+    <string name="profile_content_ratings">⭐ Ratings</string>
+    <string name="profile_content_comments">💬 Comentários</string>
+    <string name="profile_content_no_comments">Sem comentários ainda</string>
+    <string name="profile_add_vehicle_title">Adicionar Veículo</string>
+    <string name="profile_add_vehicle">Adicionar</string>
+    <string name="profile_add_vehicle_brand">Nome da Marca</string>
+    <string name="profile_add_vehicle_model">Nome do Modelo</string>
+    <string name="profile_add_vehicle_plate">Matrícula</string>
+    <string name="profile_add_vehicle_capacity">Capacidade do Carro</string>
 </resources>
