@@ -18,4 +18,19 @@ interface RideApi {
     suspend fun getFavoriteLocations(
         @Path("driverUserId") driverUserId: String
     ): List<FavoriteLocationResponse>
+
+    @GET("/rides/search")
+    suspend fun searchRides(
+        @Query("departureLat") departureLat: Double,
+        @Query("departureLng") departureLng: Double,
+        @Query("departureRadiusKm") departureRadiusKm: Double,
+        @Query("arrivalLat") arrivalLat: Double?,
+        @Query("arrivalLng") arrivalLng: Double?,
+        @Query("arrivalRadiusKm") arrivalRadiusKm: Double,
+        @Query("date") date: String?,
+        @Query("timeFrom") timeFrom: String?,
+        @Query("timeTo") timeTo: String?,
+        @Query("page") page: Int,
+        @Query("size") size: Int
+    ): List<RideResponse>
 }

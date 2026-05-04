@@ -78,4 +78,23 @@
     <string name="profile_add_vehicle_model">Nome do Modelo</string>
     <string name="profile_add_vehicle_plate">Matrícula</string>
     <string name="profile_add_vehicle_capacity">Capacidade do Carro</string>
+
+    <!-- Procurar Viagem  -->
+    <string name="search_ride_title">Procurar Viagem</string>
+    <string name="search_ride_back">Voltar</string>
+    <string name="search_ride_filters">Filtros de pesquisa</string>
+    <string name="search_ride_departure">Ponto de partida</string>
+    <string name="search_ride_arrival">Ponto de chegada</string>
+    <string name="search_ride_optional">(opcional)</string>
+    <string name="search_ride_pick_location">Toca para escolher no mapa</string>
+    <string name="search_ride_departure_radius">Raio de partida: %d km</string>
+    <string name="search_ride_arrival_radius">Raio de chegada: %d km</string>
+    <string name="search_ride_date">Data de partida</string>
+    <string name="search_ride_time_from">A partir das</string>
+    <string name="search_ride_time_to">Hora de partida limite</string>
+    <string name="search_ride_button">Pesquisar viagens</string>
+    <string name="search_ride_my_location">A minha localização</string>
+    <string name="search_ride_no_results">Nenhuma viagem encontrada nesta área.</string>
+    <string name="search_ride_results_count">%d viagens encontradas</string>
+    <string name="search_ride_end_of_results">Sem mais resultados</string>
 </resources>

@@ -8,6 +8,7 @@ import com.example.backend.repository.RideRepository
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import org.springframework.stereotype.Service
+import kotlin.math.*
 
 @Service
 class RideService(private val rideRepository: RideRepository) {
@@ -50,6 +51,70 @@ class RideService(private val rideRepository: RideRepository) {
             .filter { it.isFavoriteDeparture }
             .map { FavoriteLocationResponse(it.departureAddress, it.departureLat, it.departureLng) }
             .distinctBy { it.address }
+    
+
+    
+    fun searchRides(
+        departureLat: Double,
+        departureLng: Double,
+        departureRadiusKm: Double,
+        arrivalLat: Double?,
+        arrivalLng: Double?,
+        arrivalRadiusKm: Double,
+        date: String?,
+        timeFrom: String?,
+        timeTo: String?,
+        page: Int,
+        size: Int
+    ): List<RideResponse> {
+        val filtered = rideRepository.findAll().filter { ride ->
+            // Raio de partida
+            if (haversineKm(departureLat, departureLng, ride.departureLat, ride.departureLng) > departureRadiusKm)
+                return@filter false
+
+            // Raio de chegada (só se o destino foi fornecido)
+            if (arrivalLat != null && arrivalLng != null) {
+                if (haversineKm(arrivalLat, arrivalLng, ride.arrivalLat, ride.arrivalLng) > arrivalRadiusKm)
+                    return@filter false
+            }
+
+            // Filtro de data — departureTime tem formato "dd/MM/yyyy HH:mm"
+            if (date != null) {
+                val rideDateStr = ride.departureTime.substringBefore(" ").trim()
+                if (rideDateStr != date) return@filter false
+            }
+
+            // Filtro de janela horária
+            if (timeFrom != null || timeTo != null) {
+                val rideMinutes = parseTimeToMinutes(ride.departureTime.substringAfter(" ").trim())
+                if (timeFrom != null && rideMinutes < parseTimeToMinutes(timeFrom)) return@filter false
+                if (timeTo != null && rideMinutes > parseTimeToMinutes(timeTo)) return@filter false
+            }
+
+            true
+        }
+
+        return filtered.drop(page * size).take(size).map { toResponse(it) }
+    }
+
+    //Passa o time para minutos para ser mais facil saber se a viagem esta dentro da janela de partida defenida pelo user
+    private fun parseTimeToMinutes(time: String): Int {
+        return try {
+            val parts = time.split(":")
+            parts[0].toInt() * 60 + parts[1].toInt()
+        } catch (_: Exception) { 0 }
+    }
+
+    //como o mundo é redondo, a distância entre dois pontos é dada pela fórmula de Haversine, que leva em conta a curvatura da Terra
+    private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val R = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2).pow(2) +
+                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2).pow(2)
+        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
+        return R * c
+    }
 
     private fun toResponse(ride: Ride): RideResponse {
         val photos: List<String> = try {
