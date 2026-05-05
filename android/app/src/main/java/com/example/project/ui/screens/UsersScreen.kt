@@ -38,6 +38,8 @@ fun UsersScreen(
     val hasMore by usersViewModel.hasMore.collectAsState()
     val error by usersViewModel.error.collectAsState()
 
+    var hasSearched by remember { mutableStateOf(false) }
+
     val listState = rememberLazyListState()
 
     // deteta quando o utilizador chegou ao fim da lista
@@ -78,12 +80,20 @@ fun UsersScreen(
             // Barra de pesquisa
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it },
+                onValueChange = {
+                    query = it
+                    if (it.isBlank()) hasSearched = false
+                },
                 label = { Text("Pesquisar por nome ou username") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
-                    IconButton(onClick = { usersViewModel.newSearch(query) }) {
+                    IconButton(onClick = {
+                        if (query.isNotBlank()) {
+                            usersViewModel.newSearch(query)
+                            hasSearched = true
+                        }
+                    }) {
                         Icon(Icons.Default.Search, contentDescription = "Pesquisar")
                     }
                 }
@@ -100,11 +110,12 @@ fun UsersScreen(
                 Box(modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center) {
                     Text(
-                        if (query.isBlank())
+                        if (!hasSearched)
                             "Pesquisa um utilizador"
 
                         else
                             "Nenhum utilizador encontrado",
+
 
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
