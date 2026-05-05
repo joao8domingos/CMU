@@ -9,9 +9,10 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import org.springframework.stereotype.Service
 import kotlin.math.*
+import com.example.backend.repository.ReservationRepository
 
 @Service
-class RideService(private val rideRepository: RideRepository) {
+class RideService(private val rideRepository: RideRepository, private val reservationRepository: ReservationRepository) {
 
     private val mapper = jacksonObjectMapper()
 
@@ -116,10 +117,13 @@ class RideService(private val rideRepository: RideRepository) {
         return R * c
     }
 
+
     private fun toResponse(ride: Ride): RideResponse {
         val photos: List<String> = try {
             mapper.readValue(ride.vehiclePhotosJson)
         } catch (e: Exception) { emptyList() }
+
+        val activeCount = reservationRepository.countByRideIdAndStatus(ride.id ?: "", "ACTIVE").toInt()
 
         return RideResponse(
             id = ride.id ?: "",
@@ -134,6 +138,7 @@ class RideService(private val rideRepository: RideRepository) {
             estimatedArrivalTime = ride.estimatedArrivalTime,
             cost = ride.cost,
             capacity = ride.capacity,
+            availableSeats = (ride.capacity - activeCount).coerceAtLeast(0),
             cancellationDeadlineHours = ride.cancellationDeadlineHours,
             recurrence = ride.recurrence,
             vehiclePlate = ride.vehiclePlate,
@@ -144,4 +149,10 @@ class RideService(private val rideRepository: RideRepository) {
             isFavoriteDeparture = ride.isFavoriteDeparture
         )
     }
+
+
+
+    fun getRideById(rideId: String): RideResponse? = rideRepository.findById(rideId).orElse(null)?.let { toResponse(it) }
+
+    
 }

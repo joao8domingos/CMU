@@ -77,6 +77,8 @@ import com.example.project.ui.screens.UsersScreen
 import com.example.project.ui.viewmodel.UsersViewModel
 
 import com.example.project.ui.screens.SearchRideScreen
+import com.example.project.ui.screens.RideDetailScreen
+import com.example.project.ui.screens.RideDetailScreen
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -99,6 +101,10 @@ sealed class Screen(val route: String) {
 
     object Profile : Screen("profile/{userId}/{isOwn}") {
         fun createRoute(userId: String, isOwn: Boolean) = "profile/$userId/$isOwn"
+    }
+
+    object RideDetail : Screen("ride_detail/{rideId}") {
+        fun createRoute(rideId: String) = "ride_detail/$rideId"
     }
 }
 
@@ -180,8 +186,12 @@ fun AppNavigation() {
             )
         }
 
+
         composable(Screen.SearchRide.route) {
-            SearchRideScreen(onBackClick = { navController.popBackStack() })
+            SearchRideScreen(
+                onBackClick = { navController.popBackStack() },
+                onRideClick = { rideId -> navController.navigate(Screen.RideDetail.createRoute(rideId)) }
+            )
         }
 
         composable(Screen.Account.route) {
@@ -217,6 +227,20 @@ fun AppNavigation() {
                 userId = authViewModel.currentUserId ?: "",
                 viewModel = profileViewModel,
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Screen.RideDetail.route,
+            arguments = listOf(navArgument("rideId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val rideId = backStackEntry.arguments?.getString("rideId") ?: ""
+            RideDetailScreen(
+                rideId = rideId,
+                onBackClick = { navController.popBackStack() },
+                onDriverClick = { userId ->
+                    navController.navigate(Screen.Profile.createRoute(userId, false))
+                }
             )
         }
 

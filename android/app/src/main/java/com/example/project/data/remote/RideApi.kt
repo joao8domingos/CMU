@@ -33,4 +33,7 @@ interface RideApi {
         @Query("page") page: Int,
         @Query("size") size: Int
     ): List<RideResponse>
+
+    @GET("/rides/{rideId}")
+    suspend fun getRideById(@Path("rideId") rideId: String): RideResponse
 }

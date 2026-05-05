@@ -42,7 +42,8 @@ data class RideResponse(
     val departurePhotoBase64: String?,
     val arrivalPhotoBase64: String?,
     val notes: String?,
-    val isFavoriteDeparture: Boolean
+    val isFavoriteDeparture: Boolean,
+    val availableSeats: Int = 0
 )
 
 data class FavoriteLocationResponse(

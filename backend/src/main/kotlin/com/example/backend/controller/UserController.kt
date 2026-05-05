@@ -5,6 +5,8 @@ import com.example.backend.dto.UpdateUserRequest
 import com.example.backend.service.UserService
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import com.example.backend.dto.AddBalanceRequest
+import com.example.backend.dto.BalanceResponse
 
 @RestController
 @RequestMapping("/users")
@@ -44,4 +46,14 @@ class UserController(private val userService: UserService) {
         val results = userService.searchUsers(query, page, size)
         return ResponseEntity.ok(results)
     }
+
+    @PutMapping("/{id}/balance")
+    fun addBalance(@PathVariable id: String, @RequestBody request: AddBalanceRequest): ResponseEntity<*> =
+        try { ResponseEntity.ok(BalanceResponse(userService.addBalance(id, request.amount))) }
+        catch (e: Exception) { ResponseEntity.badRequest().build<Any>() }
+
+    @GetMapping("/{id}/balance")
+    fun getBalance(@PathVariable id: String): ResponseEntity<*> =
+        try { ResponseEntity.ok(BalanceResponse(userService.getBalance(id))) }
+        catch (e: Exception) { ResponseEntity.notFound().build<Any>() }
 }

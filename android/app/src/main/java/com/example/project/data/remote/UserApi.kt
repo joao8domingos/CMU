@@ -24,4 +24,10 @@ interface UserApi {
 
     @GET("/users/search")
     suspend fun searchUsers(@Query("query") query: String, @Query("page") page: Int = 0, @Query("size") size: Int = 10): List<UserSearchResult>
+
+    @PUT("/users/{id}/balance")
+    suspend fun addBalance(@Path("id") id: String, @Body request: AddBalanceRequest): BalanceResponse
+
+    @GET("/users/{id}/balance")
+    suspend fun getBalance(@Path("id") id: String): BalanceResponse
 }

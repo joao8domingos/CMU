@@ -54,4 +54,11 @@ class RideController(private val rideService: RideService) {
                 date, timeFrom, timeTo, page, size
             )
         )
+    
+
+    @GetMapping("/{rideId}")
+    fun getRideById(@PathVariable rideId: String): ResponseEntity<RideResponse> {
+        val ride = rideService.getRideById(rideId)
+        return if (ride != null) ResponseEntity.ok(ride) else ResponseEntity.notFound().build()
+    }
 }

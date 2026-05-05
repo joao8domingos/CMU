@@ -14,5 +14,6 @@ data class User(
     @Column(columnDefinition = "TEXT")
     val photoBase64: String? = null,   // foto guardada em base64
     val searchRadiusKm: Int = 5,
-    val currency: String = "EUR"
+    val currency: String = "EUR",
+    val balance: Double = 0.0
 )

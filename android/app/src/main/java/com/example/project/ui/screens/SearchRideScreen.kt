@@ -53,6 +53,7 @@ import java.util.*
 @Composable
 fun SearchRideScreen(
     onBackClick: () -> Unit,
+    onRideClick: (String) -> Unit,
     viewModel: SearchRideViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -69,7 +70,6 @@ fun SearchRideScreen(
 
     val listState = rememberLazyListState()
 
-    // Paginação automática ao chegar ao fim da lista
     val shouldLoadMore by remember {
         derivedStateOf {
             val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -83,24 +83,19 @@ fun SearchRideScreen(
         }
     }
 
-    // Câmara do mapa
     val lisbon = LatLng(38.7223, -9.1393)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(lisbon, 10f)
     }
 
-    // Centrar mapa no ponto de partida quando é escolhido
     LaunchedEffect(state.departureLat, state.departureLng) {
         if (state.departureLat != 0.0) {
             cameraPositionState.animate(
-                CameraUpdateFactory.newLatLngZoom(
-                    LatLng(state.departureLat, state.departureLng), 12f
-                )
+                CameraUpdateFactory.newLatLngZoom(LatLng(state.departureLat, state.departureLng), 12f)
             )
         }
     }
 
-    // GPS — permission + centrar mapa na localização atual
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
     val locationPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -111,9 +106,7 @@ fun SearchRideScreen(
                     location?.let {
                         scope.launch {
                             cameraPositionState.animate(
-                                CameraUpdateFactory.newLatLngZoom(
-                                    LatLng(it.latitude, it.longitude), 13f
-                                )
+                                CameraUpdateFactory.newLatLngZoom(LatLng(it.latitude, it.longitude), 13f)
                             )
                         }
                     }
@@ -122,11 +115,8 @@ fun SearchRideScreen(
         }
     }
 
-    // Dialogs de data/hora
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = System.currentTimeMillis()
-        )
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
@@ -228,19 +218,14 @@ fun SearchRideScreen(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
 
-                    // Cabeçalho colapsável
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { filtersExpanded = !filtersExpanded },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.FilterList,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(Icons.Default.FilterList, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.search_ride_filters),
@@ -257,7 +242,6 @@ fun SearchRideScreen(
                     if (filtersExpanded) {
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // --- Ponto de partida ---
                         SearchLocationField(
                             label = stringResource(R.string.search_ride_departure),
                             address = state.departureAddress,
@@ -268,8 +252,6 @@ fun SearchRideScreen(
                         )
 
                         Spacer(modifier = Modifier.height(6.dp))
-
-                        // Raio de partida
                         Text(
                             text = stringResource(R.string.search_ride_departure_radius, state.departureRadiusKm),
                             style = MaterialTheme.typography.bodySmall,
@@ -284,7 +266,6 @@ fun SearchRideScreen(
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        // --- Ponto de chegada ---
                         SearchLocationField(
                             label = stringResource(R.string.search_ride_arrival),
                             address = state.arrivalAddress,
@@ -294,7 +275,6 @@ fun SearchRideScreen(
                             onTap = { showArrivalPicker = true }
                         )
 
-                        // Raio de chegada (só aparece se chegada estiver preenchida)
                         if (state.arrivalAddress.isNotBlank()) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -314,22 +294,14 @@ fun SearchRideScreen(
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // --- Data ---
                         OutlinedCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { showDatePicker = true }
                         ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.CalendarMonth,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                            Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.CalendarMonth, contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -346,21 +318,13 @@ fun SearchRideScreen(
                                     )
                                 }
                                 if (state.date.isNotBlank()) {
-                                    IconButton(
-                                        onClick = { viewModel.clearDate() },
-                                        modifier = Modifier.size(24.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Close,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                    IconButton(onClick = { viewModel.clearDate() }, modifier = Modifier.size(24.dp)) {
+                                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
                         }
 
-                        // --- Janela horária (só aparece se data estiver preenchida) ---
                         if (state.date.isNotBlank()) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(
@@ -368,11 +332,8 @@ fun SearchRideScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // A partir das
                                 OutlinedCard(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { showTimeFromPicker = true }
+                                    modifier = Modifier.weight(1f).clickable { showTimeFromPicker = true }
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
                                         Text(
@@ -390,18 +351,12 @@ fun SearchRideScreen(
                                     }
                                 }
 
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
 
-                                // Hora de partida limite
                                 OutlinedCard(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { showTimeToPicker = true }
+                                    modifier = Modifier.weight(1f).clickable { showTimeToPicker = true }
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
                                         Text(
@@ -423,11 +378,8 @@ fun SearchRideScreen(
 
                         state.errorMessage?.let {
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = it,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Text(text = it, color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall)
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
@@ -441,11 +393,8 @@ fun SearchRideScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             if (state.isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 2.dp
-                                )
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                             } else {
                                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -457,11 +406,7 @@ fun SearchRideScreen(
             }
 
             // ========== MAPA ==========
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-            ) {
+            Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraPositionState,
@@ -480,41 +425,29 @@ fun SearchRideScreen(
                     }
                 }
 
-                // Botão GPS
                 FloatingActionButton(
-                    onClick = {
-                        locationPermLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp)
-                        .size(40.dp),
+                    onClick = { locationPermLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(40.dp),
                     containerColor = MaterialTheme.colorScheme.surface,
                     elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
                 ) {
-                    Icon(
-                        Icons.Default.MyLocation,
+                    Icon(Icons.Default.MyLocation,
                         contentDescription = stringResource(R.string.search_ride_my_location),
                         modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                        tint = MaterialTheme.colorScheme.primary)
                 }
             }
 
             // ========== RESULTADOS ==========
             when {
                 state.isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) { CircularProgressIndicator() }
+                    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
 
                 state.hasSearched && state.rides.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         Text(
                             text = stringResource(R.string.search_ride_no_results),
                             style = MaterialTheme.typography.bodyMedium,
@@ -538,15 +471,19 @@ fun SearchRideScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         itemsIndexed(state.rides) { _, ride ->
-                            RideResultCard(ride = ride, isWifi = isWifi)
+                            RideResultCard(
+                                ride = ride,
+                                isWifi = isWifi,
+                                onClick = { onRideClick(ride.id) }
+                            )
                         }
 
                         if (state.isLoadingMore) {
                             item {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                    contentAlignment = Alignment.Center
-                                ) { CircularProgressIndicator(modifier = Modifier.size(28.dp)) }
+                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                }
                             }
                         }
 
@@ -581,15 +518,8 @@ private fun SearchLocationField(
     onClear: (() -> Unit)?,
     onTap: () -> Unit
 ) {
-    OutlinedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onTap() }
-    ) {
-        Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { onTap() }) {
+        Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = if (isRequired) Icons.Default.TripOrigin else Icons.Default.LocationOn,
                 contentDescription = null,
@@ -598,11 +528,8 @@ private fun SearchLocationField(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(text = label, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     text = if (address.isBlank()) placeholder else address,
                     style = MaterialTheme.typography.bodyMedium,
@@ -622,89 +549,48 @@ private fun SearchLocationField(
 }
 
 @Composable
-private fun RideResultCard(ride: RideResponse, isWifi: Boolean) {
+private fun RideResultCard(ride: RideResponse, isWifi: Boolean, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
 
-            // Partida → Chegada
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    Icons.Default.TripOrigin,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(14.dp)
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.TripOrigin, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = ride.departureAddress,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
+                Text(text = ride.departureAddress, style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
                     modifier = Modifier.padding(horizontal = 4.dp).size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Icon(
-                    Icons.Default.LocationOn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(14.dp)
-                )
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Default.LocationOn, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = ride.arrivalAddress,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Text(text = ride.arrivalAddress, style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Data e hora
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.Schedule,
-                    contentDescription = null,
-                    modifier = Modifier.size(13.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Icon(Icons.Default.Schedule, contentDescription = null,
+                    modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = ride.departureTime,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(text = ride.departureTime, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Chips: custo, lugares, recorrência, favorito + foto de localização
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.small
-                    ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
                         Text(
                             text = "€${String.format("%.2f", ride.cost)}",
                             style = MaterialTheme.typography.labelMedium,
@@ -714,24 +600,14 @@ private fun RideResultCard(ride: RideResponse, isWifi: Boolean) {
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Icon(Icons.Default.Person, contentDescription = null,
+                            modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.width(2.dp))
-                        Text(
-                            text = "${ride.capacity}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(text = "${ride.capacity}", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (ride.recurrence != "NONE") {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = MaterialTheme.shapes.small
-                        ) {
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
                             Text(
                                 text = if (ride.recurrence == "DAILY") "Diária" else "Semanal",
                                 style = MaterialTheme.typography.labelSmall,
@@ -741,16 +617,11 @@ private fun RideResultCard(ride: RideResponse, isWifi: Boolean) {
                         }
                     }
                     if (ride.isFavoriteDeparture) {
-                        Icon(
-                            Icons.Default.Star,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                        Icon(Icons.Default.Star, contentDescription = null,
+                            modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
 
-                // Foto do local de partida com lógica WiFi/dados
                 ride.departurePhotoBase64?.let { photo ->
                     RidePhotoThumbnail(photoBase64 = photo, isWifi = isWifi)
                 }
@@ -762,7 +633,6 @@ private fun RideResultCard(ride: RideResponse, isWifi: Boolean) {
 @Composable
 private fun RidePhotoThumbnail(photoBase64: String, isWifi: Boolean) {
     var loadPhoto by remember { mutableStateOf(isWifi) }
-
     Box(
         modifier = Modifier
             .size(52.dp)
@@ -777,20 +647,12 @@ private fun RidePhotoThumbnail(photoBase64: String, isWifi: Boolean) {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
             }
             bitmap?.let {
-                Image(
-                    bitmap = it,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+                Image(bitmap = it, contentDescription = null,
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         } else {
-            Icon(
-                Icons.Default.PhotoCamera,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Icon(Icons.Default.PhotoCamera, contentDescription = null,
+                modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -831,9 +693,7 @@ private fun SearchLocationPickerDialog(
     val lisbon = LatLng(38.7223, -9.1393)
 
     var markerPosition by remember {
-        mutableStateOf(
-            if (initialLat != 0.0 && initialLng != 0.0) LatLng(initialLat, initialLng) else null
-        )
+        mutableStateOf(if (initialLat != 0.0 && initialLng != 0.0) LatLng(initialLat, initialLng) else null)
     }
     var selectedAddress by remember { mutableStateOf("") }
     var searchText by remember { mutableStateOf("") }
@@ -850,8 +710,7 @@ private fun SearchLocationPickerDialog(
         markerPosition?.let { pos ->
             try {
                 @Suppress("DEPRECATION")
-                val addresses = Geocoder(context, Locale.getDefault())
-                    .getFromLocation(pos.latitude, pos.longitude, 1)
+                val addresses = Geocoder(context, Locale.getDefault()).getFromLocation(pos.latitude, pos.longitude, 1)
                 selectedAddress = addresses?.firstOrNull()?.getAddressLine(0)
                     ?: "${String.format("%.5f", pos.latitude)}, ${String.format("%.5f", pos.longitude)}"
             } catch (_: Exception) {
@@ -860,23 +719,14 @@ private fun SearchLocationPickerDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(0.95f).fillMaxHeight(0.9f),
-            shape = MaterialTheme.shapes.large
-        ) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Card(modifier = Modifier.fillMaxWidth(0.95f).fillMaxHeight(0.9f), shape = MaterialTheme.shapes.large) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(text = title, style = MaterialTheme.typography.titleLarge)
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = searchText,
                         onValueChange = { searchText = it },
@@ -891,15 +741,11 @@ private fun SearchLocationPickerDialog(
                                         addresses?.firstOrNull()?.let { addr ->
                                             val pos = LatLng(addr.latitude, addr.longitude)
                                             markerPosition = pos
-                                            cameraPositionState.animate(
-                                                CameraUpdateFactory.newLatLngZoom(pos, 15f)
-                                            )
+                                            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(pos, 15f))
                                         }
                                     } catch (_: Exception) {}
                                 }
-                            }) {
-                                Icon(Icons.Default.Search, contentDescription = null)
-                            }
+                            }) { Icon(Icons.Default.Search, contentDescription = null) }
                         },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -940,9 +786,7 @@ private fun SearchLocationPickerDialog(
                                         markerPosition = pos
                                         selectedAddress = fav.address
                                         showFavorites = false
-                                        scope.launch {
-                                            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(pos, 15f))
-                                        }
+                                        scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(pos, 15f)) }
                                     }
                                 )
                                 HorizontalDivider()
@@ -966,11 +810,8 @@ private fun SearchLocationPickerDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 if (selectedAddress.isNotBlank()) {
-                    Text(
-                        text = "📍 $selectedAddress",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(text = "📍 $selectedAddress", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
 

@@ -1,0 +1,43 @@
+package com.example.backend.controller
+
+import com.example.backend.dto.CreateReservationRequest
+import com.example.backend.dto.ReservationResponse
+import com.example.backend.service.ReservationService
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.*
+
+@RestController
+@RequestMapping("/rides")
+@CrossOrigin(origins = ["*"])
+class ReservationController(private val reservationService: ReservationService) {
+
+    @PostMapping("/{rideId}/reservations")
+    fun createReservation(
+        @PathVariable rideId: String,
+        @RequestBody request: CreateReservationRequest
+    ): ResponseEntity<ReservationResponse> = try {
+        ResponseEntity.ok(reservationService.createReservation(rideId, request))
+    } catch (e: Exception) {
+        ResponseEntity.badRequest().build()
+    }
+
+    @DeleteMapping("/{rideId}/reservations/{reservationId}")
+    fun cancelReservation(
+        @PathVariable rideId: String,
+        @PathVariable reservationId: String,
+        @RequestParam passengerId: String
+    ): ResponseEntity<ReservationResponse> = try {
+        ResponseEntity.ok(reservationService.cancelReservation(reservationId, passengerId))
+    } catch (e: Exception) {
+        ResponseEntity.badRequest().build()
+    }
+
+    @GetMapping("/{rideId}/reservations/user/{passengerId}")
+    fun getUserReservation(
+        @PathVariable rideId: String,
+        @PathVariable passengerId: String
+    ): ResponseEntity<ReservationResponse> {
+        val r = reservationService.getUserReservationForRide(rideId, passengerId)
+        return if (r != null) ResponseEntity.ok(r) else ResponseEntity.notFound().build()
+    }
+}

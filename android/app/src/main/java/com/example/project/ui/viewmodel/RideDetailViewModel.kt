@@ -1,0 +1,276 @@
+package com.example.project.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.project.data.model.*
+import com.example.project.data.remote.RetrofitClient
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlin.math.*
+
+enum class WeatherCondition(val label: String, val value: String) {
+    NONE("Sem condição meteorológica", "NONE"),
+    ONLY_IF_RAIN("Só viajo se chover", "ONLY_IF_RAIN"),
+    ONLY_IF_NO_RAIN("Só viajo se não chover", "ONLY_IF_NO_RAIN")
+}
+
+
+data class RideDetailState(
+    val ride: RideResponse? = null,
+    val driverProfile: UserProfileResponse? = null,
+    val weatherForecast: DayWeather? = null,
+    val isRaining: Boolean = false,
+    val weatherLoaded: Boolean = false,
+    val userReservation: ReservationResponse? = null,
+    val userBalance: Double = 0.0,
+    val selectedCondition: WeatherCondition = WeatherCondition.NONE,
+    val conditionViolated: Boolean = false,
+    val conditionViolationMessage: String = "",
+    val isLoading: Boolean = true,
+    val isReserving: Boolean = false,
+    val isCancelling: Boolean = false,
+    val errorMessage: String? = null,
+    val successMessage: String? = null
+)
+
+class RideDetailViewModel : ViewModel() {
+
+    private val _state = MutableStateFlow(RideDetailState())
+    val state: StateFlow<RideDetailState> = _state.asStateFlow()
+
+
+
+    fun loadRide(rideId: String) {
+        val userId = com.example.project.data.model.UserSession.userId ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
+            try {
+                val ride = RetrofitClient.rideApi.getRideById(rideId)
+                _state.value = _state.value.copy(ride = ride)
+
+                // Carrega em paralelo: condutor, reserva, saldo, meteorologia
+                loadDriver(ride.driverUserId)
+                loadUserReservation(rideId, userId)
+                loadUserBalance(userId)
+                loadWeather(ride)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    errorMessage = "Erro ao carregar viagem"
+                )
+            }
+        }
+    }
+
+    private fun loadDriver(driverId: String) {
+        viewModelScope.launch {
+            try {
+                val driver = RetrofitClient.userApi.getProfile(driverId)
+                _state.value = _state.value.copy(driverProfile = driver)
+            } catch (_: Exception) {}
+            checkLoadingComplete()
+        }
+    }
+
+    private fun loadUserReservation(rideId: String, userId: String) {
+        viewModelScope.launch {
+            try {
+                val reservation = RetrofitClient.reservationApi.getUserReservation(rideId, userId)
+                _state.value = _state.value.copy(userReservation = reservation)
+                // Pré-selecciona a condição da reserva existente
+                val condition = WeatherCondition.entries.find { it.value == reservation.weatherCondition }
+                    ?: WeatherCondition.NONE
+                _state.value = _state.value.copy(selectedCondition = condition)
+            } catch (_: Exception) {
+                // 404 = sem reserva, ignorar
+            }
+            checkLoadingComplete()
+        }
+    }
+
+    private fun loadUserBalance(userId: String) {
+        viewModelScope.launch {
+            try {
+                val response = RetrofitClient.userApi.getBalance(userId)
+                _state.value = _state.value.copy(userBalance = response.balance)
+            } catch (_: Exception) {}
+            checkLoadingComplete()
+        }
+    }
+
+    private fun loadWeather(ride: RideResponse) {
+        viewModelScope.launch {
+            try {
+                val response = RetrofitClient.weatherApi.getForecast(
+                    latitude = ride.departureLat,
+                    longitude = ride.departureLng
+                )
+
+                // Converter "dd/MM/yyyy HH:mm" → "yyyy-MM-dd"
+                val targetDate = convertToIsoDate(ride.departureTime.substringBefore(" ").trim())
+                val idx = response.daily.time.indexOf(targetDate).takeIf { it >= 0 } ?: 0
+
+                val dayWeather = DayWeather(
+                    date = response.daily.time.getOrElse(idx) { "" },
+                    precipitationProbability = response.daily.precipitation_probability_max.getOrElse(idx) { 0 } ?: 0,
+                    weatherCode = response.daily.weathercode.getOrElse(idx) { 0 } ?: 0,
+                    tempMax = response.daily.temperature_2m_max.getOrElse(idx) { 0.0 } ?: 0.0,
+                    tempMin = response.daily.temperature_2m_min.getOrElse(idx) { 0.0 } ?: 0.0
+                )
+
+                val rainCodes = setOf(51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99)
+                val isRaining = dayWeather.precipitationProbability > 50 || dayWeather.weatherCode in rainCodes
+
+                _state.value = _state.value.copy(
+                    weatherForecast = dayWeather,
+                    isRaining = isRaining,
+                    weatherLoaded = true
+                )
+                checkWeatherConditionViolation()
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(weatherLoaded = true)
+            }
+            checkLoadingComplete()
+        }
+    }
+
+    private fun checkWeatherConditionViolation() {
+        val reservation = _state.value.userReservation ?: return
+        val isRaining = _state.value.isRaining
+        val (violated, message) = when (reservation.weatherCondition) {
+            "ONLY_IF_RAIN" -> if (!isRaining)
+                true to "⚠️ Não está prevista chuva. A tua reserva requer chuva para se manter."
+            else false to ""
+            "ONLY_IF_NO_RAIN" -> if (isRaining)
+                true to "⚠️ Está prevista chuva. A tua reserva requer tempo seco para se manter."
+            else false to ""
+            else -> false to ""
+        }
+        _state.value = _state.value.copy(
+            conditionViolated = violated,
+            conditionViolationMessage = message
+        )
+    }
+
+    private var loadCount = 0
+    private fun checkLoadingComplete() {
+        loadCount++
+        if (loadCount >= 4) {
+            _state.value = _state.value.copy(isLoading = false)
+        }
+    }
+
+    fun setSelectedCondition(condition: WeatherCondition) {
+        _state.value = _state.value.copy(selectedCondition = condition)
+    }
+
+    fun reserve() {
+        val userId = com.example.project.data.model.UserSession.userId ?: return
+        val ride = _state.value.ride ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isReserving = true, errorMessage = null)
+            try {
+                val reservation = RetrofitClient.reservationApi.createReservation(
+                    ride.id,
+                    CreateReservationRequest(
+                        passengerId = userId,
+                        weatherCondition = _state.value.selectedCondition.value
+                    )
+                )
+                val newBalance = _state.value.userBalance - ride.cost
+                _state.value = _state.value.copy(
+                    isReserving = false,
+                    userReservation = reservation,
+                    userBalance = newBalance,
+                    successMessage = "Reserva efetuada com sucesso!",
+                    ride = _state.value.ride?.copy(
+                        availableSeats = (_state.value.ride!!.availableSeats - 1).coerceAtLeast(0)
+                    )
+                )
+                checkWeatherConditionViolation()
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    isReserving = false,
+                    errorMessage = "Erro ao reservar. Verifica o teu saldo ou a disponibilidade."
+                )
+            }
+        }
+    }
+
+    fun cancelReservation() {
+        val userId = com.example.project.data.model.UserSession.userId ?: return
+        val ride = _state.value.ride ?: return
+        val reservation = _state.value.userReservation ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isCancelling = true, errorMessage = null)
+            try {
+                RetrofitClient.reservationApi.cancelReservation(
+                    rideId = ride.id,
+                    reservationId = reservation.id,
+                    passengerId = userId
+                )
+                // Recalcula saldo (pode ou não ter reembolso — o backend decide)
+                loadUserBalance(userId)
+                _state.value = _state.value.copy(
+                    isCancelling = false,
+                    userReservation = null,
+                    conditionViolated = false,
+                    conditionViolationMessage = "",
+                    successMessage = "Reserva cancelada.",
+                    ride = _state.value.ride?.copy(
+                        availableSeats = (_state.value.ride!!.availableSeats + 1)
+                    )
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    isCancelling = false,
+                    errorMessage = "Erro ao cancelar reserva."
+                )
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _state.value = _state.value.copy(errorMessage = null, successMessage = null)
+    }
+
+    fun getWeatherDescription(weatherCode: Int): String = when (weatherCode) {
+        0 -> "Céu limpo"
+        1 -> "Maioritariamente limpo"
+        2 -> "Parcialmente nublado"
+        3 -> "Nublado"
+        45, 48 -> "Nevoeiro"
+        51 -> "Chuvisco fraco"; 53 -> "Chuvisco moderado"; 55 -> "Chuvisco intenso"
+        56, 57 -> "Chuvisco gelado"
+        61 -> "Chuva fraca"; 63 -> "Chuva moderada"; 65 -> "Chuva forte"
+        66, 67 -> "Chuva gelada"
+        71 -> "Neve fraca"; 73 -> "Neve moderada"; 75 -> "Neve forte"
+        77 -> "Granizo"
+        80 -> "Aguaceiros fracos"; 81 -> "Aguaceiros moderados"; 82 -> "Aguaceiros fortes"
+        85, 86 -> "Aguaceiros de neve"
+        95 -> "Trovoada"
+        96, 99 -> "Trovoada com granizo"
+        else -> "Sem dados"
+    }
+
+    fun getWeatherEmoji(weatherCode: Int): String = when (weatherCode) {
+        0 -> "☀️"
+        1, 2 -> "🌤️"
+        3 -> "☁️"
+        45, 48 -> "🌫️"
+        in 51..67 -> "🌧️"
+        in 71..77 -> "🌨️"
+        in 80..82 -> "🌧️"
+        85, 86 -> "🌨️"
+        95, 96, 99 -> "⛈️"
+        else -> "🌤️"
+    }
+
+    private fun convertToIsoDate(ddmmyyyy: String): String = try {
+        val p = ddmmyyyy.split("/")
+        "${p[2]}-${p[1]}-${p[0]}"
+    } catch (_: Exception) { "" }
+
+}

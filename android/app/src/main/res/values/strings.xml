@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">SharIST</string>
+
+    <!-- Autenticação -->
     <string name="login_title">Entrar</string>
     <string name="login_username">Nome do utilizador</string>
     <string name="login_password">Palavra-passe</string>
@@ -8,16 +10,21 @@
     <string name="login_register">Regista-te</string>
     <string name="login_error_empty_fields">Preenche todos os campos</string>
     <string name="login_error_invalid">Credenciais inválidas</string>
+
+    <!-- Criação de Conta -->
     <string name="create_title">Criar</string>
     <string name="create_username">Username</string>
     <string name="create_name">Nome Completo</string>
     <string name="create_mail">E-mail</string>
     <string name="create_button">Criar</string>
+
+    <!-- Menu Principal -->
     <string name="main_create">Criar Viagem</string>
     <string name="main_search">Procurar Viagem</string>
     <string name="main_see">As minhas Viagens</string>
     <string name="main_users">Users</string>
 
+    <!-- Definições -->
     <string name="settings_title">Definições</string>
     <string name="settings_back">Voltar</string>
     <string name="settings_section_search">Pesquisa</string>
@@ -79,7 +86,7 @@
     <string name="profile_add_vehicle_plate">Matrícula</string>
     <string name="profile_add_vehicle_capacity">Capacidade do Carro</string>
 
-    <!-- Utilizadores -->
+    <!-- Utilizadores e Avaliações -->
     <string name="users_title">Utilizadores</string>
     <string name="add_ratings">Dar Rating</string>
     <string name="evaluate_title">Avaliar Utilizador</string>
@@ -104,4 +111,38 @@
     <string name="search_ride_no_results">Nenhuma viagem encontrada nesta área.</string>
     <string name="search_ride_results_count">%d viagens encontradas</string>
     <string name="search_ride_end_of_results">Sem mais resultados</string>
+
+    <!-- Detalhe da Viagem -->
+    <string name="ride_detail_title">Detalhe da Viagem</string>
+    <string name="ride_detail_not_found">Viagem não encontrada</string>
+    <string name="ride_detail_section_route">Rota</string>
+    <string name="ride_detail_section_driver">Condutor</string>
+    <string name="ride_detail_section_vehicle">Veículo</string>
+    <string name="ride_detail_section_photos">Fotos das localizações</string>
+    <string name="ride_detail_section_conditions">Condições</string>
+    <string name="ride_detail_section_weather">Previsão Meteorológica</string>
+    <string name="ride_detail_section_reservation">Reserva</string>
+    <string name="ride_detail_departure_time">Partida</string>
+    <string name="ride_detail_arrival_time">Chegada estimada</string>
+    <string name="ride_detail_cost">Custo</string>
+    <string name="ride_detail_seats">Lugares disponíveis</string>
+    <string name="ride_detail_cancellation">Cancelamento gratuito até %dh antes da partida</string>
+    <string name="ride_detail_cancellation_warning">⚠️ Cancelamento fora do prazo de %dh não inclui reembolso.</string>
+    <string name="ride_detail_notes">Notas do condutor</string>
+    <string name="ride_detail_vehicle_photos">Fotos do veículo</string>
+    <string name="ride_detail_departure_photo">Local de partida</string>
+    <string name="ride_detail_arrival_photo">Local de chegada</string>
+    <string name="ride_detail_view_profile">Ver perfil</string>
+    <string name="ride_detail_weather_loading">A obter previsão…</string>
+    <string name="ride_detail_weather_unavailable">Previsão não disponível para esta data</string>
+    <string name="ride_detail_weather_date">Previsão para %s</string>
+    <string name="ride_detail_weather_condition">Condição meteorológica para a reserva</string>
+    <string name="ride_detail_balance">O teu saldo</string>
+    <string name="ride_detail_reserve_button">Reservar e Pagar (€%.2f)</string>
+    <string name="ride_detail_no_seats">Sem lugares disponíveis</string>
+    <string name="ride_detail_insufficient_balance">Saldo insuficiente para esta viagem</string>
+    <string name="ride_detail_reserved">Reserva ativa</string>
+    <string name="ride_detail_condition_label">Condição</string>
+    <string name="ride_detail_paid">Pago</string>
+    <string name="ride_detail_cancel_reservation">Cancelar Reserva</string>
 </resources>

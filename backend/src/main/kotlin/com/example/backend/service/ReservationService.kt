@@ -1,0 +1,98 @@
+package com.example.backend.service
+
+import com.example.backend.dto.CreateReservationRequest
+import com.example.backend.dto.ReservationResponse
+import com.example.backend.model.Reservation
+import com.example.backend.repository.ReservationRepository
+import com.example.backend.repository.RideRepository
+import com.example.backend.repository.UserRepository
+import org.springframework.stereotype.Service
+import java.text.SimpleDateFormat
+import java.util.*
+
+@Service
+class ReservationService(
+    private val reservationRepository: ReservationRepository,
+    private val rideRepository: RideRepository,
+    private val userRepository: UserRepository
+) {
+    fun createReservation(rideId: String, request: CreateReservationRequest): ReservationResponse {
+        val ride = rideRepository.findById(rideId)
+            .orElseThrow { RuntimeException("Viagem não encontrada") }
+
+        val activeCount = reservationRepository.countByRideIdAndStatus(rideId, "ACTIVE")
+        if (activeCount >= ride.capacity)
+            throw RuntimeException("Sem lugares disponíveis")
+
+        val existing = reservationRepository.findByRideIdAndPassengerIdAndStatus(rideId, request.passengerId, "ACTIVE")
+        if (existing != null)
+            throw RuntimeException("Já tens uma reserva para esta viagem")
+
+        val passenger = userRepository.findById(request.passengerId)
+            .orElseThrow { RuntimeException("Utilizador não encontrado") }
+        if (passenger.balance < ride.cost)
+            throw RuntimeException("Saldo insuficiente")
+
+        userRepository.save(passenger.copy(balance = passenger.balance - ride.cost))
+        val driver = userRepository.findById(ride.driverUserId)
+            .orElseThrow { RuntimeException("Condutor não encontrado") }
+        userRepository.save(driver.copy(balance = driver.balance + ride.cost))
+
+        val reservation = reservationRepository.save(
+            Reservation(
+                rideId = rideId,
+                passengerId = request.passengerId,
+                weatherCondition = request.weatherCondition,
+                status = "ACTIVE",
+                amountPaid = ride.cost,
+                createdAt = SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date())
+            )
+        )
+        return toResponse(reservation)
+    }
+
+    fun cancelReservation(reservationId: String, passengerId: String): ReservationResponse {
+        val reservation = reservationRepository.findById(reservationId)
+            .orElseThrow { RuntimeException("Reserva não encontrada") }
+        if (reservation.passengerId != passengerId)
+            throw RuntimeException("Não autorizado")
+        if (reservation.status != "ACTIVE")
+            throw RuntimeException("Reserva já cancelada")
+
+        val ride = rideRepository.findById(reservation.rideId)
+            .orElseThrow { RuntimeException("Viagem não encontrada") }
+
+        if (isWithinCancellationDeadline(ride.departureTime, ride.cancellationDeadlineHours)) {
+            val passenger = userRepository.findById(passengerId)
+                .orElseThrow { RuntimeException("Utilizador não encontrado") }
+            userRepository.save(passenger.copy(balance = passenger.balance + reservation.amountPaid))
+            val driver = userRepository.findById(ride.driverUserId)
+                .orElseThrow { RuntimeException("Condutor não encontrado") }
+            userRepository.save(driver.copy(balance = maxOf(0.0, driver.balance - reservation.amountPaid)))
+        }
+
+        return toResponse(reservationRepository.save(reservation.copy(status = "CANCELLED")))
+    }
+
+    fun getUserReservationForRide(rideId: String, passengerId: String): ReservationResponse? =
+        reservationRepository.findByRideIdAndPassengerIdAndStatus(rideId, passengerId, "ACTIVE")
+            ?.let { toResponse(it) }
+
+    private fun isWithinCancellationDeadline(departureTime: String, deadlineHours: Int): Boolean {
+        return try {
+            val departure = SimpleDateFormat("dd/MM/yyyy HH:mm").parse(departureTime) ?: return true
+            val cutoff = Date(departure.time - deadlineHours * 3_600_000L)
+            Date().before(cutoff)
+        } catch (_: Exception) { true }
+    }
+
+    private fun toResponse(r: Reservation) = ReservationResponse(
+        id = r.id ?: "",
+        rideId = r.rideId,
+        passengerId = r.passengerId,
+        weatherCondition = r.weatherCondition,
+        status = r.status,
+        amountPaid = r.amountPaid,
+        createdAt = r.createdAt
+    )
+}

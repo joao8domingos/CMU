@@ -10,7 +10,8 @@ data class UserProfileResponse(
     val totalRatings: Int,
     val ratings: Map<Int, Int>,
     val comments: List<CommentDto>,
-    val vehicles: List<VehicleDto>
+    val vehicles: List<VehicleDto>,
+    val balance: Double = 0.0
 )
 
 data class UpdateUserRequest(
@@ -59,3 +60,6 @@ data class UserSearchResult(
     val totalRatings: Int
 )
 
+data class AddBalanceRequest(val amount: Double)
+
+data class BalanceResponse(val balance: Double)

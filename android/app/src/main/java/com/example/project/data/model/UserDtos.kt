@@ -10,7 +10,8 @@ data class UserProfileResponse(
     val totalRatings: Int,
     val ratings: Map<String, Int>,  // Gson deserializa chaves como String
     val comments: List<CommentDto>,
-    val vehicles: List<VehicleDto>
+    val vehicles: List<VehicleDto>,
+    val balance: Double = 0.0
 )
 
 data class CommentDto(
@@ -93,3 +94,6 @@ data class UserSearchResult(
     val totalRatings: Int,
     val photoBase64: String?
 )
+
+data class AddBalanceRequest(val amount: Double)
+data class BalanceResponse(val balance: Double)
