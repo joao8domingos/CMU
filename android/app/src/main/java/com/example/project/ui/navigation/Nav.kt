@@ -73,6 +73,8 @@ import com.example.project.ui.viewmodel.AuthViewModel
 import com.example.project.ui.screens.SettingsScreen
 import com.example.project.ui.screens.CreateRideScreen
 import com.example.project.ui.viewmodel.ProfileViewModel
+import com.example.project.ui.screens.UsersScreen
+import com.example.project.ui.viewmodel.UsersViewModel
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -92,6 +94,10 @@ sealed class Screen(val route: String) {
     object Users : Screen("users")
 
     object AddVehicle : Screen("add/vehicle")
+
+    object Profile : Screen("profile/{userId}/{isOwn}") {
+        fun createRoute(userId: String, isOwn: Boolean) = "profile/$userId/$isOwn"
+    }
 }
 
 @Composable
@@ -99,6 +105,7 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val authViewModel: AuthViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel()
+    val usersViewModel: UsersViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -204,6 +211,43 @@ fun AppNavigation() {
                 userId = authViewModel.currentUserId ?: "",
                 viewModel = profileViewModel,
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Users.route) {
+            UsersScreen(
+                currentUserId = authViewModel.currentUserId,
+                onBackClick = { navController.popBackStack() },
+                onUserClick = { userId, isOwn ->
+                    navController.navigate("profile/$userId/$isOwn")
+                },
+                usersViewModel = usersViewModel
+            )
+        }
+
+        composable(
+            route = Screen.Profile.route,
+            arguments = listOf(
+                navArgument("userId") { type = NavType.StringType },
+                navArgument("isOwn") { type = NavType.BoolType }
+            )
+        ) { backStackEntry ->
+            val userId = backStackEntry.arguments?.getString("userId") ?: ""
+            val isOwn = backStackEntry.arguments?.getBoolean("isOwn") ?: false
+
+            ProfileScreen(
+                userId = userId,
+                isOwnProfile = isOwn,
+                currentUserId = authViewModel.currentUserId,
+                onBackClick = { navController.popBackStack() },
+                onLogOutClick = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Main.route) { inclusive = true }
+                    }
+                },
+                onSettingsClick = { navController.navigate(Screen.Settings.route) },
+                onAddVehicleClick = { navController.navigate(Screen.AddVehicle.route) },
+                profileViewModel = profileViewModel
             )
         }
 

@@ -34,6 +34,7 @@ import android.widget.RatingBar
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.stringResource
 import com.example.project.R
+import com.example.project.ui.components.RatingDialog
 
 
 @Composable
@@ -47,7 +48,6 @@ fun ProfileContent(
     viewModel: ProfileViewModel
 ) {
 
-    var showAddVehicleDialog by remember { mutableStateOf(false) }
     var showRatingDialog by remember { mutableStateOf(false) }
     val isWifi = remember { NetworkUtils.isOnWifi(context) }
 
@@ -126,14 +126,23 @@ fun ProfileContent(
         item {
             ProfileSection(title = stringResource(R.string.profile_content_ratings)) {
                 (5 downTo 1).forEach { stars ->
-                    //val count = profile.ratings[stars] ?: 0
-                    val count = 0
+                    val count = profile.ratings[stars.toString()] ?: 0
+                    //val count = 0
                     val total = profile.ratings.values.sum().takeIf { it > 0 } ?: 1
                     RatingBar(stars = stars, count = count, fraction = count.toFloat() / total)
                     Spacer(modifier = Modifier.height(6.dp))
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
+
+            if (!isOwnProfile && currentUserId != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = { showRatingDialog = true }
+                ) {
+                    Text(stringResource(R.string.add_ratings))
+                }
+            }
         }
 
         // Comentários
@@ -155,6 +164,16 @@ fun ProfileContent(
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
 
+    }
+
+    if (showRatingDialog && currentUserId != null) {
+        RatingDialog(
+            onDismiss = { showRatingDialog = false },
+            onConfirm = { stars, comment ->
+                viewModel.submitRating(profile.id ?: "", currentUserId, stars, comment)
+                showRatingDialog = false
+            }
+        )
     }
 
 }

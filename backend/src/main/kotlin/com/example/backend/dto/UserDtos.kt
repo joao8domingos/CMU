@@ -51,3 +51,11 @@ data class PhotoRequest(
     val photoBase64: String
 )
 
+data class UserSearchResult(
+    val id: String?,
+    val name: String,
+    val username: String,
+    val averageRating: Float,
+    val totalRatings: Int
+)
+

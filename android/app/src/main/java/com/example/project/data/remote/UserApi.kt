@@ -21,4 +21,7 @@ interface UserApi {
 
     @POST("/users/{targetId}/ratings")
     suspend fun submitRating(@Path("targetId") targetId: String, @Body request: RatingRequest)
+
+    @GET("/users/search")
+    suspend fun searchUsers(@Query("query") query: String, @Query("page") page: Int = 0, @Query("size") size: Int = 10): List<UserSearchResult>
 }

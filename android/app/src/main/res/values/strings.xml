@@ -1,4 +1,4 @@
-<resources>
+<string>
     <string name="app_name">SharIST</string>
     <string name="login_title">Entrar</string>
     <string name="login_username">Nome do utilizador</string>
@@ -78,4 +78,12 @@
     <string name="profile_add_vehicle_model">Nome do Modelo</string>
     <string name="profile_add_vehicle_plate">Matrícula</string>
     <string name="profile_add_vehicle_capacity">Capacidade do Carro</string>
-</resources>
+
+    <string name="users_title">Utilizadores</string>
+
+    <string name="add_ratings">Dar Rating</string>
+    <string name="evaluate_title">Avaliar Utilizador</string>
+    <string name="evaluate_comment">Comentário</string>
+    <string name="evaluate_submit">Submeter</string>
+
+</string>

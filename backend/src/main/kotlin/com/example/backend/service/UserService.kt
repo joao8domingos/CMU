@@ -50,4 +50,24 @@ class UserService(
         userRepository.save(user.copy(photoBase64 = photoBase64))
         return true
     }
+
+    fun searchUsers(query: String, page: Int, size: Int): List<UserSearchResult> {
+        val allResults = userRepository.findByNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query, query)
+        
+        // paginação manual
+        val fromIndex = page * size
+
+        if (fromIndex >= allResults.size) 
+            return emptyList()
+
+        val toIndex = minOf(fromIndex + size, allResults.size)
+        
+        return allResults.subList(fromIndex, toIndex).map { user ->
+            val ratings = ratingRepository.findByTargetUserId(user.id ?: "")
+            val average = if (ratings.isEmpty()) 0f
+                else ratings.sumOf { it.stars }.toFloat() / ratings.size
+                
+            UserSearchResult(user.id, user.name, user.username, average, ratings.size)
+        }
+    }
 }

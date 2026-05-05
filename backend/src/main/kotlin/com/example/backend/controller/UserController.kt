@@ -34,4 +34,14 @@ class UserController(private val userService: UserService) {
         else
             ResponseEntity.notFound().build<Any>()
     }
+
+    @GetMapping("/search")
+    fun searchUsers(
+        @RequestParam query: String,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "10") size: Int
+    ): ResponseEntity<*> {
+        val results = userService.searchUsers(query, page, size)
+        return ResponseEntity.ok(results)
+    }
 }

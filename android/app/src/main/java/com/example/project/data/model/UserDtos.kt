@@ -84,3 +84,12 @@ data class UserProfile(
     val comments: List<UserComment>,
     val ratings: Map<Int, Int> // estrelas -> contagem
 )
+
+data class UserSearchResult(
+    val id: String?,
+    val name: String,
+    val username: String,
+    val averageRating: Float,
+    val totalRatings: Int,
+    val photoBase64: String?
+)
