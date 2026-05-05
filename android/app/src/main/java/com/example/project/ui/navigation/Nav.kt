@@ -76,6 +76,8 @@ import com.example.project.ui.viewmodel.ProfileViewModel
 import com.example.project.ui.screens.UsersScreen
 import com.example.project.ui.viewmodel.UsersViewModel
 
+import com.example.project.ui.screens.SearchRideScreen
+
 sealed class Screen(val route: String) {
     object Login : Screen("login")
     object Main : Screen("main")
@@ -176,6 +178,10 @@ fun AppNavigation() {
             CreateRideScreen(
                 onBackClick = { navController.popBackStack() }
             )
+        }
+
+        composable(Screen.SearchRide.route) {
+            SearchRideScreen(onBackClick = { navController.popBackStack() })
         }
 
         composable(Screen.Account.route) {

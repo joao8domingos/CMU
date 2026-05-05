@@ -32,4 +32,26 @@ class RideController(private val rideService: RideService) {
         @PathVariable driverUserId: String
     ): ResponseEntity<List<FavoriteLocationResponse>> =
         ResponseEntity.ok(rideService.getFavoriteLocations(driverUserId))
+
+    @GetMapping("/search")
+    fun searchRides(
+        @RequestParam departureLat: Double,
+        @RequestParam departureLng: Double,
+        @RequestParam(defaultValue = "5") departureRadiusKm: Double,
+        @RequestParam(required = false) arrivalLat: Double?,
+        @RequestParam(required = false) arrivalLng: Double?,
+        @RequestParam(defaultValue = "5") arrivalRadiusKm: Double,
+        @RequestParam(required = false) date: String?,
+        @RequestParam(required = false) timeFrom: String?,
+        @RequestParam(required = false) timeTo: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "10") size: Int
+    ): ResponseEntity<List<RideResponse>> =
+        ResponseEntity.ok(
+            rideService.searchRides(
+                departureLat, departureLng, departureRadiusKm,
+                arrivalLat, arrivalLng, arrivalRadiusKm,
+                date, timeFrom, timeTo, page, size
+            )
+        )
 }
