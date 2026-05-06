@@ -40,4 +40,17 @@ class ReservationController(private val reservationService: ReservationService) 
         val r = reservationService.getUserReservationForRide(rideId, passengerId)
         return if (r != null) ResponseEntity.ok(r) else ResponseEntity.notFound().build()
     }
+
+    @GetMapping("/passenger/{passengerId}")
+    fun getReservationsByPassenger(@PathVariable passengerId: String): ResponseEntity<List<ReservationResponse>> =
+        ResponseEntity.ok(reservationService.getReservationsByPassenger(passengerId))
+
+    @GetMapping("/passenger/pages/{passengerId}")
+    fun getReservationsByPassengerPaged(
+        @PathVariable passengerId: String,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "10") size: Int
+    ): ResponseEntity<List<ReservationResponse>> =
+        ResponseEntity.ok(reservationService.getReservationsByPassengerPaged(passengerId, page, size))
+
 }

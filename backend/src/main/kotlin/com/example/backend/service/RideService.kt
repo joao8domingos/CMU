@@ -98,6 +98,18 @@ class RideService(private val rideRepository: RideRepository, private val reserv
         return filtered.drop(page * size).take(size).map { toResponse(it) }
     }
 
+    fun getRidesByDriverPaged(driverUserId: String, page: Int, size: Int): List<RideResponse> {
+        val allRides = rideRepository.findByDriverUserId(driverUserId)
+        val fromIndex = page * size
+
+        if (fromIndex >= allRides.size) 
+            return emptyList()
+
+        val toIndex = minOf(fromIndex + size, allRides.size)
+        
+        return allRides.subList(fromIndex, toIndex).map { toResponse(it) }
+    }
+
     //Passa o time para minutos para ser mais facil saber se a viagem esta dentro da janela de partida defenida pelo user
     private fun parseTimeToMinutes(time: String): Int {
         return try {

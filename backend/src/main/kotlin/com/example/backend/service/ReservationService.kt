@@ -78,6 +78,22 @@ class ReservationService(
         reservationRepository.findByRideIdAndPassengerIdAndStatus(rideId, passengerId, "ACTIVE")
             ?.let { toResponse(it) }
 
+    fun getReservationsByPassengerPaged(passengerId: String, page: Int, size: Int): List<ReservationResponse> {
+        val allRides = reservationRepository.findByPassengerId(passengerId)
+        val fromIndex = page * size
+
+        if (fromIndex >= allRides.size) 
+            return emptyList()
+
+        val toIndex = minOf(fromIndex + size, allRides.size)
+        
+        return allRides.subList(fromIndex, toIndex).map { toResponse(it) }
+    }
+
+
+    fun getReservationsByPassenger(passengerId: String): List<ReservationResponse> =
+            reservationRepository.findByPassengerId(passengerId).map { toResponse(it) }
+
     private fun isWithinCancellationDeadline(departureTime: String, deadlineHours: Int): Boolean {
         return try {
             val departure = SimpleDateFormat("dd/MM/yyyy HH:mm").parse(departureTime) ?: return true
@@ -95,4 +111,6 @@ class ReservationService(
         amountPaid = r.amountPaid,
         createdAt = r.createdAt
     )
+
+
 }

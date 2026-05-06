@@ -9,4 +9,5 @@ interface ReservationRepository : JpaRepository<Reservation, String> {
     fun findByRideIdAndStatus(rideId: String, status: String): List<Reservation>
     fun findByRideIdAndPassengerIdAndStatus(rideId: String, passengerId: String, status: String): Reservation?
     fun countByRideIdAndStatus(rideId: String, status: String): Long
+    fun findByPassengerId(passengerId: String): List<Reservation>
 }

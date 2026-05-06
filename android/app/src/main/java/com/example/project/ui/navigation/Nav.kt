@@ -72,6 +72,7 @@ import com.example.project.ui.screens.ProfileScreen
 import com.example.project.ui.viewmodel.AuthViewModel
 import com.example.project.ui.screens.SettingsScreen
 import com.example.project.ui.screens.CreateRideScreen
+import com.example.project.ui.screens.MyRidesScreen
 import com.example.project.ui.viewmodel.ProfileViewModel
 import com.example.project.ui.screens.UsersScreen
 import com.example.project.ui.viewmodel.UsersViewModel
@@ -79,6 +80,7 @@ import com.example.project.ui.viewmodel.UsersViewModel
 import com.example.project.ui.screens.SearchRideScreen
 import com.example.project.ui.screens.RideDetailScreen
 import com.example.project.ui.screens.RideDetailScreen
+import com.example.project.ui.viewmodel.MyRidesViewModel
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -114,6 +116,7 @@ fun AppNavigation() {
     val authViewModel: AuthViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel()
     val usersViewModel: UsersViewModel = viewModel()
+    val myRidesViewModel: MyRidesViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -281,5 +284,13 @@ fun AppNavigation() {
             )
         }
 
+        composable(Screen.SeeRide.route) {
+            MyRidesScreen(
+                userId = authViewModel.currentUserId ?: "",
+                onBackClick = { navController.popBackStack() },
+                myRidesViewModel = myRidesViewModel
+            )
+
+        }
     }
 }

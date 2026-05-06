@@ -23,4 +23,18 @@ interface ReservationApi {
         @Path("rideId") rideId: String,
         @Path("passengerId") passengerId: String
     ): ReservationResponse
+
+    @GET("/rides/passenger/{passengerId}")
+    suspend fun getReservationsByPassenger(
+        @Path("passengerId") passengerId: String,
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 10
+    ): List<ReservationResponse>
+
+    @GET("/rides/passenger/pages/{passengerId}")
+    suspend fun getReservationsByPassengerPaged(
+        @Path("passengerId") passengerId: String,
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 10
+    ): List<ReservationResponse>
 }

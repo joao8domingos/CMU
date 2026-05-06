@@ -1,0 +1,49 @@
+package com.example.project.ui.components
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.project.data.model.RideResponse
+
+@Composable
+fun DriverRideCard(ride: RideResponse) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "${ride.departureAddress} → ${ride.arrivalAddress}",
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyLarge
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                "📅 ${ride.departureTime}",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text("" +
+                    "💶 ${ride.cost}€ · ${ride.availableSeats}/${ride.capacity} lugares",
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            if (ride.recurrence != "NONE") {
+                Text("🔁 ${ride.recurrence.lowercase().replaceFirstChar { it.uppercase() }}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}

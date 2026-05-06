@@ -61,4 +61,12 @@ class RideController(private val rideService: RideService) {
         val ride = rideService.getRideById(rideId)
         return if (ride != null) ResponseEntity.ok(ride) else ResponseEntity.notFound().build()
     }
+
+    @GetMapping("/driver/pages/{driverUserId}")
+    fun getRidesByDriverPaged(
+        @PathVariable driverUserId: String,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "10") size: Int
+    ): ResponseEntity<List<RideResponse>> =
+        ResponseEntity.ok(rideService.getRidesByDriverPaged(driverUserId, page, size))
 }

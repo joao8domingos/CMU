@@ -1,0 +1,115 @@
+package com.example.project.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.project.data.model.ReservationResponse
+import com.example.project.data.model.RideResponse
+import com.example.project.ui.viewmodel.MyRidesViewModel
+import com.example.project.ui.components.DriverRidesList
+import com.example.project.ui.components.PassengerReservationsList
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MyRidesScreen(
+    userId: String,
+    onBackClick: () -> Unit,
+    myRidesViewModel: MyRidesViewModel = viewModel()
+) {
+    var selectedTab by remember { mutableStateOf(0) }
+    val tabs = listOf("🚗 Condutor", "🧍 Passageiro")
+
+    val driverRides by myRidesViewModel.driverRides.collectAsState()
+    val driverLoading by myRidesViewModel.driverLoading.collectAsState()
+    val driverHasMore by myRidesViewModel.driverHasMore.collectAsState()
+
+    val passengerReservations by myRidesViewModel.passengerReservations.collectAsState()
+    val passengerLoading by myRidesViewModel.passengerLoading.collectAsState()
+    val passengerHasMore by myRidesViewModel.passengerHasMore.collectAsState()
+
+    val error_conductor by myRidesViewModel.error_conductor.collectAsState()
+    val error_passanger by myRidesViewModel.error_passanger.collectAsState()
+
+    // carrega a primeira vez
+    LaunchedEffect(userId) {
+        myRidesViewModel.loadDriverRides(userId, reset = true)
+        myRidesViewModel.loadPassengerReservations(userId, reset = true)
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("As minhas Viagens") },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+        ) {
+            // Tabs
+            TabRow(selectedTabIndex = selectedTab) {
+                tabs.forEachIndexed { index, title ->
+                    Tab(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        text = { Text(title) }
+                    )
+                }
+            }
+
+            if (selectedTab == 0) {
+                error_conductor?.let {
+                    Text(
+                        it, color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            else {
+                error_passanger?.let {
+                    Text(
+                        it, color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+
+
+
+            when (selectedTab) {
+                0 -> DriverRidesList(
+                    rides = driverRides,
+                    isLoading = driverLoading,
+                    hasMore = driverHasMore,
+                    onLoadMore = { myRidesViewModel.loadDriverRides(userId) }
+                )
+                1 -> PassengerReservationsList(
+                    reservations = passengerReservations,
+                    isLoading = passengerLoading,
+                    hasMore = passengerHasMore,
+                    onLoadMore = { myRidesViewModel.loadPassengerReservations(userId) },
+                    onCancel = { rideId, reservationId ->
+                        myRidesViewModel.cancelReservation(rideId, reservationId, userId)
+                    }
+                )
+            }
+        }
+    }
+}
