@@ -209,7 +209,8 @@ class RideDetailViewModel : ViewModel() {
                 RetrofitClient.reservationApi.cancelReservation(
                     rideId = ride.id,
                     reservationId = reservation.id,
-                    passengerId = userId
+                    passengerId = userId,
+                    weatherCancellation = _state.value.conditionViolated  // ← cancelamento gratuito se clima violado
                 )
                 // Recalcula saldo (pode ou não ter reembolso — o backend decide)
                 loadUserBalance(userId)

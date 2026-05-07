@@ -73,7 +73,7 @@ class UserService(
 
     fun addBalance(userId: String, amount: Double): Double {
         val user = userRepository.findById(userId).orElseThrow { RuntimeException("Utilizador não encontrado") }
-        val updated = userRepository.save(user.copy(balance = user.balance + amount))
+        val updated = userRepository.save(user.copy(balance = amount))
         return updated.balance
     }
 

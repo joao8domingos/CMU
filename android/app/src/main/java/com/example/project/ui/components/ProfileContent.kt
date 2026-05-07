@@ -36,6 +36,9 @@ import androidx.compose.ui.res.stringResource
 import com.example.project.R
 import com.example.project.ui.components.RatingDialog
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+
 
 @Composable
 fun ProfileContent(
@@ -92,6 +95,18 @@ fun ProfileContent(
                 Spacer(modifier = Modifier.height(8.dp))
                 ProfileInfoRow("👤", "@${profile.username}")
             }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // Saldo
+        item {
+            BalanceSection(
+                balance = profile.balance,
+                isOwnProfile = isOwnProfile,
+                onSetBalance = { newBalance ->
+                    viewModel.setBalance(profile.id ?: "", newBalance)
+                }
+            )
             Spacer(modifier = Modifier.height(16.dp))
         }
 
@@ -176,4 +191,89 @@ fun ProfileContent(
         )
     }
 
+}
+
+@Composable
+private fun BalanceSection(
+    balance: Double,
+    isOwnProfile: Boolean,
+    onSetBalance: (Double) -> Unit
+) {
+    var balanceInput by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    ProfileSection(title = "💰 Saldo") {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Saldo atual",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = MaterialTheme.shapes.small
+            ) {
+                Text(
+                    "€${String.format("%.2f", balance)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+        }
+
+        if (isOwnProfile) {
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                "Definir novo saldo",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = balanceInput,
+                    onValueChange = { balanceInput = it; errorMsg = null },
+                    label = { Text("Valor em euros") },
+                    placeholder = { Text("Ex: 50") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    prefix = { Text("€") },
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = {
+                        val amount = balanceInput.replace(",", ".").toDoubleOrNull()
+                        when {
+                            amount == null -> errorMsg = "Valor inválido"
+                            amount < 0 -> errorMsg = "O saldo não pode ser negativo"
+                            else -> {
+                                onSetBalance(amount)
+                                balanceInput = ""
+                            }
+                        }
+                    },
+                    enabled = balanceInput.isNotBlank()
+                ) {
+                    Text("Definir")
+                }
+            }
+            errorMsg?.let {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
 }

@@ -51,7 +51,7 @@ class ReservationService(
         return toResponse(reservation)
     }
 
-    fun cancelReservation(reservationId: String, passengerId: String): ReservationResponse {
+    fun cancelReservation(reservationId: String, passengerId: String, weatherCancellation: Boolean = false): ReservationResponse {
         val reservation = reservationRepository.findById(reservationId)
             .orElseThrow { RuntimeException("Reserva não encontrada") }
         if (reservation.passengerId != passengerId)
@@ -62,7 +62,10 @@ class ReservationService(
         val ride = rideRepository.findById(reservation.rideId)
             .orElseThrow { RuntimeException("Viagem não encontrada") }
 
-        if (isWithinCancellationDeadline(ride.departureTime, ride.cancellationDeadlineHours)) {
+
+        val shouldRefund = weatherCancellation || isWithinCancellationDeadline(ride.departureTime, ride.cancellationDeadlineHours)
+
+        if (shouldRefund) {
             val passenger = userRepository.findById(passengerId)
                 .orElseThrow { RuntimeException("Utilizador não encontrado") }
             userRepository.save(passenger.copy(balance = passenger.balance + reservation.amountPaid))
@@ -93,6 +96,11 @@ class ReservationService(
 
     fun getReservationsByPassenger(passengerId: String): List<ReservationResponse> =
             reservationRepository.findByPassengerId(passengerId).map { toResponse(it) }
+
+    fun getActiveReservationsByPassenger(passengerId: String): List<ReservationResponse> =
+        reservationRepository.findByPassengerIdAndStatus(passengerId, "ACTIVE").map { toResponse(it) }
+
+
 
     private fun isWithinCancellationDeadline(departureTime: String, deadlineHours: Int): Boolean {
         return try {

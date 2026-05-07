@@ -92,6 +92,17 @@ class ProfileViewModel : ViewModel() {
     fun resetActionState() {
         _actionState.value = ActionState.Idle
     }
+
+    fun setBalance(userId: String, newBalance: Double) {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.userApi.addBalance(userId, AddBalanceRequest(newBalance))
+                loadProfile(userId)
+            } catch (e: Exception) {
+                android.util.Log.e("ProfileViewModel", "Erro ao definir saldo: ${e.message}")
+            }
+        }
+    }
 }
 
 sealed class ProfileState {

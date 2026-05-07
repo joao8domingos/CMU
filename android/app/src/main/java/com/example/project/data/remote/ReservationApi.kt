@@ -15,7 +15,8 @@ interface ReservationApi {
     suspend fun cancelReservation(
         @Path("rideId") rideId: String,
         @Path("reservationId") reservationId: String,
-        @Query("passengerId") passengerId: String
+        @Query("passengerId") passengerId: String,
+        @Query("weatherCancellation") weatherCancellation: Boolean = false
     ): ReservationResponse
 
     @GET("/rides/{rideId}/reservations/user/{passengerId}")
@@ -31,10 +32,17 @@ interface ReservationApi {
         @Query("size") size: Int = 10
     ): List<ReservationResponse>
 
+
     @GET("/rides/passenger/pages/{passengerId}")
     suspend fun getReservationsByPassengerPaged(
         @Path("passengerId") passengerId: String,
         @Query("page") page: Int = 0,
         @Query("size") size: Int = 10
+    ): List<ReservationResponse>
+
+
+    @GET("/rides/reservations/passenger/{passengerId}")
+    suspend fun getPassengerReservations(
+        @Path("passengerId") passengerId: String
     ): List<ReservationResponse>
 }

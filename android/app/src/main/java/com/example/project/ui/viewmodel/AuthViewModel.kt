@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.example.project.data.model.UserSession
 
-class AuthViewModel : ViewModel() {
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+
+class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     var currentUserId: String? = null
         private set
@@ -33,6 +37,12 @@ class AuthViewModel : ViewModel() {
 
                     UserSession.userId = response.userId
                     UserSession.userName = response.name
+
+                    getApplication<Application>()
+                        .getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("user_id", response.userId)
+                        .apply()
 
                     _authState.value = AuthState.Success(response.name ?: "")
                 } else {

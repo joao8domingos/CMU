@@ -73,4 +73,6 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:4.3.3")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
 }

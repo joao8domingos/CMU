@@ -25,9 +25,10 @@ class ReservationController(private val reservationService: ReservationService) 
     fun cancelReservation(
         @PathVariable rideId: String,
         @PathVariable reservationId: String,
-        @RequestParam passengerId: String
+        @RequestParam passengerId: String,
+        @RequestParam(defaultValue = "false") weatherCancellation: Boolean  
     ): ResponseEntity<ReservationResponse> = try {
-        ResponseEntity.ok(reservationService.cancelReservation(reservationId, passengerId))
+        ResponseEntity.ok(reservationService.cancelReservation(reservationId, passengerId, weatherCancellation))
     } catch (e: Exception) {
         ResponseEntity.badRequest().build()
     }
@@ -52,5 +53,12 @@ class ReservationController(private val reservationService: ReservationService) 
         @RequestParam(defaultValue = "10") size: Int
     ): ResponseEntity<List<ReservationResponse>> =
         ResponseEntity.ok(reservationService.getReservationsByPassengerPaged(passengerId, page, size))
+
+    
+    @GetMapping("/reservations/passenger/{passengerId}")
+    fun getPassengerReservations(
+        @PathVariable passengerId: String
+    ): ResponseEntity<List<ReservationResponse>> =
+        ResponseEntity.ok(reservationService.getActiveReservationsByPassenger(passengerId))
 
 }
