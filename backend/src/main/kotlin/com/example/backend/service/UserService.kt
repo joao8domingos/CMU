@@ -35,7 +35,8 @@ class UserService(
             comments = ratings.map { CommentDto(it.authorName, it.stars, it.comment) },
             vehicles = vehicles.map {
                 VehicleDto(it.id, it.brand, it.model, it.plate, it.capacity, it.photoBase64)
-            }
+            },
+            balance = user.balance 
         )
     }
 

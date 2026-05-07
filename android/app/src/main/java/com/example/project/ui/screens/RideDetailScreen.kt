@@ -35,6 +35,7 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
+import com.example.project.data.model.UserSession
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -434,8 +435,25 @@ fun RideDetailScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     val hasReservation = state.userReservation != null
+                    val isDriver = state.ride?.driverUserId == UserSession.userId
 
-                    if (!hasReservation) {
+                    if (isDriver) {
+                        // condutor não pode reservar a própria viagem
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                "És o condutor desta viagem",
+                                modifier = Modifier.padding(12.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    else if (!hasReservation) {
                         if (state.weatherLoaded) {
                             Text(stringResource(R.string.ride_detail_weather_condition),
                                 style = MaterialTheme.typography.labelMedium,

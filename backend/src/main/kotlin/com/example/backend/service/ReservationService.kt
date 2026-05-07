@@ -32,6 +32,9 @@ class ReservationService(
             .orElseThrow { RuntimeException("Utilizador não encontrado") }
         if (passenger.balance < ride.cost)
             throw RuntimeException("Saldo insuficiente")
+        
+        if (ride.driverUserId == request.passengerId)
+            throw RuntimeException("Não podes reservar a tua própria viagem")
 
         userRepository.save(passenger.copy(balance = passenger.balance - ride.cost))
         val driver = userRepository.findById(ride.driverUserId)
@@ -101,13 +104,24 @@ class ReservationService(
         reservationRepository.findByPassengerIdAndStatus(passengerId, "ACTIVE").map { toResponse(it) }
 
 
-
+    /* 
     private fun isWithinCancellationDeadline(departureTime: String, deadlineHours: Int): Boolean {
         return try {
             val departure = SimpleDateFormat("dd/MM/yyyy HH:mm").parse(departureTime) ?: return true
             val cutoff = Date(departure.time - deadlineHours * 3_600_000L)
             Date().before(cutoff)
         } catch (_: Exception) { true }
+    }
+    */
+
+    private fun isWithinCancellationDeadline(departureTime: String, deadlineHours: Int): Boolean {
+        if (deadlineHours <= 0) return false  // ← prazo 0 = nunca reembolsa
+        return try {
+            val departure = SimpleDateFormat("dd/MM/yyyy HH:mm").parse(departureTime)
+                ?: return false  // ← em caso de erro, não reembolsa
+            val cutoff = Date(departure.time - deadlineHours * 3_600_000L)
+            Date().before(cutoff)
+        } catch (_: Exception) { false }  // ← era true, agora é false
     }
 
     private fun toResponse(r: Reservation) = ReservationResponse(
