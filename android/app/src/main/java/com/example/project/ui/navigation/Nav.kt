@@ -81,6 +81,8 @@ import com.example.project.ui.screens.SearchRideScreen
 import com.example.project.ui.screens.RideDetailScreen
 import com.example.project.ui.screens.RideDetailScreen
 import com.example.project.ui.viewmodel.MyRidesViewModel
+import com.example.project.ui.screens.CreateRideRequestScreen
+import com.example.project.ui.viewmodel.CreateRideRequestViewModel
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -108,6 +110,8 @@ sealed class Screen(val route: String) {
     object RideDetail : Screen("ride_detail/{rideId}") {
         fun createRoute(rideId: String) = "ride_detail/$rideId"
     }
+
+    object CreateRideRequest : Screen("create_ride_request")
 }
 
 @Composable
@@ -166,12 +170,18 @@ fun AppNavigation() {
                 },
 
                 onMyRidesClick = {
-                    navController.navigate(Screen.SeeRide.route)    
+                    navController.navigate(Screen.SeeRide.route)
+                },
+
+                onCreateRideRequestClick = {
+                    navController.navigate(Screen.CreateRideRequest.route)
                 },
 
                 onUsersClick = {
                     navController.navigate(Screen.Users.route)
                 }
+
+
 
              )
         }
@@ -185,6 +195,12 @@ fun AppNavigation() {
 
         composable(Screen.CreateRide.route) {
             CreateRideScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.CreateRideRequest.route) {
+            CreateRideRequestScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

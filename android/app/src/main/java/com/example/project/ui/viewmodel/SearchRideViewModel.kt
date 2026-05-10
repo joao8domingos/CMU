@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.example.project.data.model.RideRequestResponse
 
 private const val PAGE_SIZE = 10
 
@@ -42,7 +43,9 @@ data class SearchRideState(
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
-    val hasSearched: Boolean = false
+    val hasSearched: Boolean = false,
+
+    val rideRequests: List<RideRequestResponse> = emptyList(),
 )
 
 class SearchRideViewModel : ViewModel() {
@@ -53,6 +56,7 @@ class SearchRideViewModel : ViewModel() {
     init {
         loadDefaultSettings()
         loadFavoriteLocations()
+        loadRideRequests()
     }
 
     private fun loadDefaultSettings() {
@@ -184,6 +188,15 @@ class SearchRideViewModel : ViewModel() {
             page = page,
             size = PAGE_SIZE
         )
+    }
+
+    private fun loadRideRequests() {
+        viewModelScope.launch {
+            try {
+                val requests = RetrofitClient.rideRequestApi.getAllActive()
+                _state.value = _state.value.copy(rideRequests = requests)
+            } catch (_: Exception) {}
+        }
     }
 
     fun clearError() {

@@ -5,7 +5,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
     private val retrofit = Retrofit.Builder()
-        .baseUrl("http://194.210.156.130:8080/")  // 10.0.2.2 = localhost no emulador
+        .baseUrl("http://192.168.1.136:8080/")  // 10.0.2.2 = localhost no emulador
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
@@ -21,4 +21,5 @@ object RetrofitClient {
     val rideApi: RideApi = retrofit.create(RideApi::class.java)
     val reservationApi: ReservationApi = retrofit.create(ReservationApi::class.java)
     val weatherApi: WeatherApi = weatherRetrofit.create(WeatherApi::class.java)
+    val rideRequestApi: RideRequestApi = retrofit.create(RideRequestApi::class.java)
 }

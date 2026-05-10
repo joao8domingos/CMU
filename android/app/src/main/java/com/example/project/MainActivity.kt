@@ -13,6 +13,7 @@ import androidx.work.*
 import com.example.project.ui.navigation.AppNavigation
 import com.example.project.ui.theme.ProjectTheme
 import com.example.project.workers.WeatherCheckWorker
+import com.example.project.workers.RideRequestMatchWorker
 import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         requestNotificationPermission()
         scheduleWeatherCheck()
+        scheduleRideRequestMatch()
         setContent {
             ProjectTheme {
                 AppNavigation()
@@ -54,6 +56,22 @@ class MainActivity : ComponentActivity() {
 
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "weather_check",
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    private fun scheduleRideRequestMatch() {
+        val request = PeriodicWorkRequestBuilder<RideRequestMatchWorker>(30, TimeUnit.MINUTES)
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "ride_request_match",
             ExistingPeriodicWorkPolicy.KEEP,
             request
         )

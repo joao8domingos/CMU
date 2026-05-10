@@ -28,7 +28,8 @@ fun MainScreen(
     onOfferRideClick: () -> Unit,
     onSearchRideClick: () -> Unit,
     onMyRidesClick: () -> Unit,
-    onUsersClick: () -> Unit
+    onUsersClick: () -> Unit,
+    onCreateRideRequestClick: () -> Unit
 ) {
 
     Scaffold(
@@ -72,9 +73,18 @@ fun MainScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             MainMenuButton(
+                label = stringResource(R.string.main_create_request),
+                onClick = onCreateRideRequestClick
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            MainMenuButton(
                 label = stringResource(R.string.main_see),
                 onClick = onMyRidesClick
             )
+
+
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -82,6 +92,8 @@ fun MainScreen(
                 label = stringResource(R.string.main_users),
                 onClick = onUsersClick
             )
+
+
         }
 
     }

@@ -423,6 +423,15 @@ fun SearchRideScreen(
                             snippet = "${ride.arrivalAddress} · €${String.format("%.2f", ride.cost)}"
                         )
                     }
+
+                    state.rideRequests.forEach { req ->
+                        Marker(
+                            state = MarkerState(position = LatLng(req.departureLat, req.departureLng)),
+                            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_VIOLET),
+                            title = "Pedido: ${req.departureAddress}",
+                            snippet = "→ ${req.arrivalAddress}"
+                        )
+                    }
                 }
 
                 FloatingActionButton(
@@ -680,7 +689,7 @@ private fun SearchTimePickerDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchLocationPickerDialog(
+internal fun SearchLocationPickerDialog(
     title: String,
     initialLat: Double,
     initialLng: Double,

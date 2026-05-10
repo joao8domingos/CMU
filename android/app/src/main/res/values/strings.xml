@@ -145,4 +145,42 @@
     <string name="ride_detail_condition_label">Condição</string>
     <string name="ride_detail_paid">Pago</string>
     <string name="ride_detail_cancel_reservation">Cancelar Reserva</string>
+
+
+    <!-- Pedido de Viagem -->
+    <string name="ride_request_title">Pedido de Viagem</string>
+    <string name="ride_request_back">Voltar</string>
+    <string name="ride_request_section_route">Rota</string>
+    <string name="ride_request_section_schedule">Horário</string>
+    <string name="ride_request_section_conditions">Condições</string>
+    <string name="ride_request_section_notes">Notas (opcional)</string>
+    <string name="ride_request_departure">Ponto de partida *</string>
+    <string name="ride_request_arrival">Ponto de chegada *</string>
+    <string name="ride_request_pick_location">Toca para escolher no mapa</string>
+    <string name="ride_request_departure_radius">Raio de recolha: %d km</string>
+    <string name="ride_request_arrival_radius">Raio de chegada: %d km</string>
+    <string name="ride_request_select_date">Selecionar data *</string>
+    <string name="ride_request_select_time">Hora de partida desejada *</string>
+    <string name="ride_request_tolerance_before">Tolerância antes da hora: %d min</string>
+    <string name="ride_request_tolerance_after">Tolerância depois da hora: %d min</string>
+    <string name="ride_request_recurrence">Recorrência</string>
+    <string name="ride_request_max_cost">Custo máximo (€) — opcional</string>
+    <string name="ride_request_weather_condition">Condição meteorológica</string>
+    <string name="ride_request_notes_hint">Ex: máximo 2 malas, cão pequeno…</string>
+    <string name="ride_request_button">Criar Pedido de Viagem</string>
+    <string name="ride_request_departure_picker_title">Ponto de partida</string>
+    <string name="ride_request_arrival_picker_title">Ponto de chegada</string>
+    <string name="ride_request_time_picker_title">Hora de partida desejada</string>
+
+    <!-- Menu Principal -->
+    <string name="main_create_request">Pedir Viagem</string>
+
+
+
+    <!-- Notificações — Pedido de Viagem -->
+    <string name="ride_request_notification_channel_name">Pedidos de Viagem</string>
+    <string name="ride_request_notification_title"> Viagem disponível!</string>
+    <string name="ride_request_match_message_singular">Encontrámos 1 viagem disponível que corresponde ao teu pedido!</string>
+    <string name="ride_request_match_message_plural">Encontrámos %d viagens disponíveis que correspondem ao teu pedido!</string>
+
 </resources>
