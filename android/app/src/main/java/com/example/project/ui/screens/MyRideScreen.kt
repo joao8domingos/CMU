@@ -18,6 +18,7 @@ import com.example.project.data.model.RideResponse
 import com.example.project.ui.viewmodel.MyRidesViewModel
 import com.example.project.ui.components.DriverRidesList
 import com.example.project.ui.components.PassengerReservationsList
+import com.example.project.ui.components.RequestReservationList
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,7 +28,7 @@ fun MyRidesScreen(
     myRidesViewModel: MyRidesViewModel = viewModel()
 ) {
     var selectedTab by remember { mutableStateOf(0) }
-    val tabs = listOf("🚗 Condutor", "🧍 Passageiro")
+    val tabs = listOf("🚗 Condutor", "🧍 Passageiro", "⏳ Pedidos")
 
     val driverRides by myRidesViewModel.driverRides.collectAsState()
     val driverLoading by myRidesViewModel.driverLoading.collectAsState()
@@ -37,13 +38,19 @@ fun MyRidesScreen(
     val passengerLoading by myRidesViewModel.passengerLoading.collectAsState()
     val passengerHasMore by myRidesViewModel.passengerHasMore.collectAsState()
 
+    val rideRequests by myRidesViewModel.requestsRides.collectAsState()
+    val requestLoading by myRidesViewModel.requestLoading.collectAsState()
+    val requestHasMore by myRidesViewModel.requestHasMore.collectAsState()
+
     val error_conductor by myRidesViewModel.error_conductor.collectAsState()
     val error_passanger by myRidesViewModel.error_passanger.collectAsState()
+    val error_request by myRidesViewModel.error_request.collectAsState()
 
     // carrega a primeira vez
     LaunchedEffect(userId) {
         myRidesViewModel.loadDriverRides(userId, reset = true)
         myRidesViewModel.loadPassengerReservations(userId, reset = true)
+        myRidesViewModel.loadRideRequests(userId, reset = true)
     }
 
     Scaffold(
@@ -82,8 +89,16 @@ fun MyRidesScreen(
                     )
                 }
             }
-            else {
+            else if (selectedTab == 1){
                 error_passanger?.let {
+                    Text(
+                        it, color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            else {
+                error_request?.let {
                     Text(
                         it, color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(16.dp)
@@ -107,6 +122,15 @@ fun MyRidesScreen(
                     onLoadMore = { myRidesViewModel.loadPassengerReservations(userId) },
                     onCancel = { rideId, reservationId ->
                         myRidesViewModel.cancelReservation(rideId, reservationId, userId)
+                    }
+                )
+                2 -> RequestReservationList(
+                    requests = rideRequests,
+                    isLoading = requestLoading,
+                    hasMore = requestHasMore,
+                    onLoadMore = { myRidesViewModel.loadRideRequests(userId) },
+                    onCancel = { requestId ->
+                        myRidesViewModel.cancelRideRequest(requestId, userId)
                     }
                 )
             }

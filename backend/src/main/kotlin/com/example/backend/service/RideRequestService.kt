@@ -49,6 +49,19 @@ class RideRequestService(
     fun getRequestsByPassenger(passengerId: String): List<RideRequestResponse> =
         rideRequestRepository.findByPassengerId(passengerId).map { toResponse(it) }
 
+    fun getRequestsByPassengerPaged(passengerId: String, page: Int, size: Int): List<RideRequestResponse> {
+
+        val all = rideRequestRepository.findByPassengerId(passengerId)
+        val fromIndex = page * size
+
+        if (fromIndex >= all.size) 
+            return emptyList()
+
+        val toIndex = minOf(fromIndex + size, all.size)
+        
+        return all.subList(fromIndex, toIndex).map { toResponse(it) }
+    }
+
     fun cancelRequest(requestId: String, passengerId: String): RideRequestResponse {
         val req = rideRequestRepository.findById(requestId)
             .orElseThrow { RuntimeException("Pedido não encontrado") }

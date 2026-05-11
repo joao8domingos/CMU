@@ -35,4 +35,9 @@ class RideRequestController(private val rideRequestService: RideRequestService) 
     @GetMapping("/active")
     fun getAllActive(): ResponseEntity<List<RideRequestResponse>> =
         ResponseEntity.ok(rideRequestService.getAllActive())
+
+    @GetMapping("/passenger/pages/{passengerId}")
+    fun getRequestsByPassengerPaged(@PathVariable passengerId: String, @RequestParam(defaultValue = "0") page: Int, @RequestParam(defaultValue = "10") size: Int
+    ): ResponseEntity<List<RideRequestResponse>> = ResponseEntity.ok(rideRequestService.getRequestsByPassengerPaged(passengerId, page, size))
+    
 }

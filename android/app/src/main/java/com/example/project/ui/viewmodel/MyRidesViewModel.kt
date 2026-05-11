@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.example.project.data.remote.ReservationApi
+import com.example.project.data.model.RideRequestResponse
 
 class MyRidesViewModel : ViewModel() {
 
@@ -37,6 +38,19 @@ class MyRidesViewModel : ViewModel() {
 
     private var passengerPage = 0
 
+
+    //RideRequests
+    private val _requestsRides = MutableStateFlow<List<RideRequestResponse>>(emptyList())
+    val requestsRides: StateFlow<List<RideRequestResponse>> = _requestsRides.asStateFlow()
+
+    private val _requestLoading = MutableStateFlow(false)
+    val requestLoading: StateFlow<Boolean> = _requestLoading.asStateFlow()
+
+    private val _requestHasMore = MutableStateFlow(true)
+    val requestHasMore: StateFlow<Boolean> = _requestHasMore.asStateFlow()
+
+    private var requestPage = 0
+
     private val pageSize = 10
 
     // erro condutor
@@ -45,6 +59,9 @@ class MyRidesViewModel : ViewModel() {
 
     private val _error_passanger = MutableStateFlow<String?>(null)
     val error_passanger: StateFlow<String?> = _error_passanger.asStateFlow()
+
+    private val _error_request = MutableStateFlow<String?>(null)
+    val error_request: StateFlow<String?> = _error_request.asStateFlow()
 
     fun loadDriverRides(userId: String, reset: Boolean = false) {
         if (_driverLoading.value || (!_driverHasMore.value && !reset))
@@ -97,6 +114,32 @@ class MyRidesViewModel : ViewModel() {
         }
     }
 
+    fun loadRideRequests(userId: String, reset: Boolean = false) {
+        if (_requestLoading.value || (!_requestHasMore.value && !reset))
+            return
+
+        if (reset) {
+            requestPage = 0
+            _requestsRides.value = emptyList()
+            _requestHasMore.value = true
+        }
+        viewModelScope.launch {
+            _requestLoading.value = true
+            try {
+                val results = RetrofitClient.rideRequestApi.getByPassengerPaged(userId, requestPage, pageSize)
+                if (results.size < pageSize)
+                    _requestHasMore.value = false
+                _requestsRides.value = _requestsRides.value + results
+                requestPage++
+            } catch (e: Exception) {
+                android.util.Log.e("MyRidesViewModel", "Erro condutor: ${e.message}")
+                _error_request.value = "Erro ao carregar viagens"
+            } finally {
+                _requestLoading.value = false
+            }
+        }
+    }
+
     fun cancelReservation(rideId: String, reservationId: String, passengerId: String) {
         viewModelScope.launch {
             try {
@@ -105,6 +148,17 @@ class MyRidesViewModel : ViewModel() {
                 loadPassengerReservations(passengerId, reset = true)
             } catch (e: Exception) {
                 _error_passanger.value = "Erro ao cancelar reserva"
+            }
+        }
+    }
+
+    fun cancelRideRequest(requestId: String, userId: String) {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.rideRequestApi.cancel(requestId, userId)
+                loadRideRequests(userId, reset = true)
+            } catch (e: Exception) {
+                _error_request.value = "Erro ao cancelar pedido"
             }
         }
     }
