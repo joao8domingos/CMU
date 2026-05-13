@@ -53,7 +53,7 @@ fun ProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Perfil") },
+                title = { Text(stringResource(R.string.profile_profile)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -61,7 +61,7 @@ fun ProfileScreen(
                 },
                 actions = {
                     if (isOwnProfile) {
-                        TextButton(onClick = onLogOutClick) { Text("Sair") }
+                        TextButton(onClick = onLogOutClick) { Text(stringResource(R.string.profile_out)) }
                     }
                 }
             )

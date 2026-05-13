@@ -183,4 +183,24 @@
     <string name="ride_request_match_message_singular">Encontrámos 1 viagem disponível que corresponde ao teu pedido!</string>
     <string name="ride_request_match_message_plural">Encontrámos %d viagens disponíveis que correspondem ao teu pedido!</string>
 
+    <string name="users_screen_users">"Utilizadores"</string>
+    <string name="users_screen_search">"Pesquisar por nome ou username"</string>
+    <string name="users_screen_search1">"Pesquisa um utilizador"</string>
+    <string name="users_screen_none">"Nenhum utilizador encontrado"</string>
+    <string name="users_screen_none1">"Sem mais resultados"</string>
+
+    <string name="profile_profile">"Perfil"</string>
+    <string name="profile_out">"Sair"</string>
+
+    <string name="my_ride_my">"As minhas Viagens"</string>
+
+    <string name="rr_no">"Ainda não tens pedidos de viagem"</string>
+    <string name="rr_no_req">"Sem mais pedidos"</string>
+
+    <string name="pass_res_no">"Ainda não criaste nenhuma viagem"</string>
+    <string name="pass_res_no_more">"Sem mais viagens"</string>
+
+    <string name="driver_ride_list_no">"Ainda não criaste nenhuma viagem"</string>
+    <string name="driver_ride_list_no1">"Sem mais viagens"</string>
+
 </resources>

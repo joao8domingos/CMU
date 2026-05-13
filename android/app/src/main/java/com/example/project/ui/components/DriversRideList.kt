@@ -10,12 +10,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project.data.model.ReservationResponse
 import com.example.project.data.model.RideResponse
 import com.example.project.ui.viewmodel.MyRidesViewModel
+import com.example.project.R
 
 @Composable
 fun DriverRidesList(
@@ -40,7 +42,7 @@ fun DriverRidesList(
 
     if (rides.isEmpty() && !isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Ainda não criaste nenhuma viagem",
+            Text(stringResource(R.string.driver_ride_list_no),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
@@ -70,7 +72,7 @@ fun DriverRidesList(
                 Box(modifier = Modifier.fillMaxWidth().padding(8.dp),
                     contentAlignment = Alignment.Center) {
                     Text(
-                        "Sem mais viagens",
+                        stringResource(R.string.driver_ride_list_no1),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

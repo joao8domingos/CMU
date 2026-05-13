@@ -10,12 +10,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project.data.model.ReservationResponse
 import com.example.project.data.model.RideResponse
 import com.example.project.ui.viewmodel.MyRidesViewModel
+import com.example.project.R
 
 @Composable
 fun PassengerReservationCard(
@@ -71,7 +73,7 @@ fun PassengerReservationCard(
                             contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.create_ride_cancel))
                     }
                 }
             }

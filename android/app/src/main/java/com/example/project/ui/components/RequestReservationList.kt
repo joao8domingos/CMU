@@ -8,9 +8,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.project.data.model.RideRequestResponse
+import com.example.project.R
 
 @Composable
 fun RequestReservationList(
@@ -40,7 +42,7 @@ fun RequestReservationList(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                "Ainda não tens pedidos de viagem",
+                stringResource(R.string.rr_no),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -82,7 +84,7 @@ fun RequestReservationList(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "Sem mais pedidos",
+                        stringResource(R.string.rr_no_req),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
