@@ -60,7 +60,7 @@ fun UsersScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Utilizadores") },
+                title = { Text(stringResource(R.string.users_screen_users)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -84,7 +84,7 @@ fun UsersScreen(
                     query = it
                     if (it.isBlank()) hasSearched = false
                 },
-                label = { Text("Pesquisar por nome ou username") },
+                label = { Text(stringResource(R.string.users_screen_search)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
@@ -111,10 +111,10 @@ fun UsersScreen(
                     contentAlignment = Alignment.Center) {
                     Text(
                         if (!hasSearched)
-                            "Pesquisa um utilizador"
+                            stringResource(R.string.users_screen_search1)
 
                         else
-                            "Nenhum utilizador encontrado",
+                            stringResource(R.string.users_screen_none),
 
 
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -159,7 +159,7 @@ fun UsersScreen(
                                     .padding(16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Sem mais resultados",
+                                Text(stringResource(R.string.users_screen_none1),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall)
                             }

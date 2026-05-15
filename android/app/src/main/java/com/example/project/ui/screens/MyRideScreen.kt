@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,6 +20,7 @@ import com.example.project.ui.viewmodel.MyRidesViewModel
 import com.example.project.ui.components.DriverRidesList
 import com.example.project.ui.components.PassengerReservationsList
 import com.example.project.ui.components.RequestReservationList
+import com.example.project.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +58,7 @@ fun MyRidesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("As minhas Viagens") },
+                title = { Text(stringResource(R.string.my_ride_my)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
