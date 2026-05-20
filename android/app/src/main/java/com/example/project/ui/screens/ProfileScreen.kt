@@ -46,8 +46,12 @@ fun ProfileScreen(
     val context = LocalContext.current
     val profileState by profileViewModel.profileState.collectAsState()
 
+    // ProfileScreen.kt — dentro do LaunchedEffect
     LaunchedEffect(userId) {
         profileViewModel.loadProfile(userId)
+        if (!isOwnProfile && currentUserId != null) {
+            profileViewModel.loadCanRate(userId, currentUserId)
+        }
     }
 
     Scaffold(

@@ -23,6 +23,9 @@ class ProfileViewModel : ViewModel() {
     private val _actionState = MutableStateFlow<ActionState>(ActionState.Idle)
     val actionState: StateFlow<ActionState> = _actionState.asStateFlow()
 
+    private val _canRate = MutableStateFlow(CanRateResponse(false, false))
+    val canRate: StateFlow<CanRateResponse> = _canRate.asStateFlow()
+
     fun loadProfile(userId: String) {
         viewModelScope.launch {
             _profileState.value = ProfileState.Loading
@@ -33,6 +36,14 @@ class ProfileViewModel : ViewModel() {
                 android.util.Log.e("ProfileViewModel", "Erro: ${e.message}")
                 _profileState.value = ProfileState.Error("Erro ao carregar perfil")
             }
+        }
+    }
+
+    fun loadCanRate(targetUserId: String, currentUserId: String) {
+        viewModelScope.launch {
+            try {
+                _canRate.value = RetrofitClient.userApi.canRate(targetUserId, currentUserId)
+            } catch (_: Exception) {}
         }
     }
 
@@ -75,12 +86,12 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
-    fun submitRating(targetUserId: String, authorUserId: String, stars: Int, comment: String) {
+    fun submitRating(targetUserId: String, authorUserId: String, stars: Int, comment: String, role: String) {
         viewModelScope.launch {
             try {
                 RetrofitClient.userApi.submitRating(
                     targetUserId,
-                    RatingRequest(authorUserId, stars, comment)
+                    RatingRequest(authorUserId, stars, comment, role)
                 )
                 loadProfile(targetUserId)
             } catch (e: Exception) {

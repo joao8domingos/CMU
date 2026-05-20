@@ -63,6 +63,12 @@ class MyRidesViewModel : ViewModel() {
     private val _error_request = MutableStateFlow<String?>(null)
     val error_request: StateFlow<String?> = _error_request.asStateFlow()
 
+    private val _cancelError = MutableStateFlow<String?>(null)
+    val cancelError: StateFlow<String?> = _cancelError.asStateFlow()
+
+    private val _cancelSuccess = MutableStateFlow<String?>(null)
+    val cancelSuccess: StateFlow<String?> = _cancelSuccess.asStateFlow()
+
     fun loadDriverRides(userId: String, reset: Boolean = false) {
         if (_driverLoading.value || (!_driverHasMore.value && !reset))
             return
@@ -161,5 +167,22 @@ class MyRidesViewModel : ViewModel() {
                 _error_request.value = "Erro ao cancelar pedido"
             }
         }
+    }
+
+    fun cancelRide(rideId: String, driverUserId: String) {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.rideApi.cancelRide(rideId, driverUserId)
+                _cancelSuccess.value = "Viagem cancelada e passageiros reembolsados."
+                loadDriverRides(driverUserId, reset = true)
+            } catch (e: Exception) {
+                _cancelError.value = "Não foi possível cancelar. Verifica se faltam mais de 24h."
+            }
+        }
+    }
+
+    fun clearCancelMessages() {
+        _cancelError.value = null
+        _cancelSuccess.value = null
     }
 }

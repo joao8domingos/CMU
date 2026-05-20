@@ -11,7 +11,11 @@ data class UserProfileResponse(
     val ratings: Map<Int, Int>,
     val comments: List<CommentDto>,
     val vehicles: List<VehicleDto>,
-    val balance: Double = 0.0
+    val balance: Double = 0.0,
+    val ratingsAsDriver: Map<Int, Int> = emptyMap(),
+    val ratingsAsPassenger: Map<Int, Int> = emptyMap(),
+    val commentsAsDriver: List<CommentDto> = emptyList(),
+    val commentsAsPassenger: List<CommentDto> = emptyList()
 )
 
 data class UpdateUserRequest(
@@ -45,7 +49,8 @@ data class AddVehicleRequest(
 data class RatingRequest(
     val authorUserId: String,
     val stars: Int,
-    val comment: String
+    val comment: String,
+    val role: String = "PASSENGER"
 )
 
 data class PhotoRequest(
@@ -58,6 +63,12 @@ data class UserSearchResult(
     val username: String,
     val averageRating: Float,
     val totalRatings: Int
+)
+
+
+data class CanRateResponse(
+    val canRateAsPassenger: Boolean,  // author foi passageiro em viagem do target (condutor)
+    val canRateAsDriver: Boolean      // author foi condutor e target foi passageiro
 )
 
 data class AddBalanceRequest(val amount: Double)

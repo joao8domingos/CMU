@@ -11,5 +11,6 @@ data class Rating(
     val authorUserId: String = "",   // quem avalia
     val authorName: String = "",
     val stars: Int = 0,
-    val comment: String = ""
+    val comment: String = "",
+    val role: String = "PASSENGER"
 )

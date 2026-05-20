@@ -54,6 +54,15 @@ class RideController(private val rideService: RideService) {
                 date, timeFrom, timeTo, page, size
             )
         )
+
+    @DeleteMapping("/{rideId}")
+    fun cancelRide(@PathVariable rideId: String, @RequestParam driverUserId: String
+    ): ResponseEntity<*> = try {
+        rideService.cancelRide(rideId, driverUserId)
+        ResponseEntity.ok().build<Any>()
+    } catch (e: Exception) {
+        ResponseEntity.badRequest().body(mapOf("error" to (e.message ?: "Erro desconhecido")))
+    }
     
 
     @GetMapping("/{rideId}")
@@ -69,4 +78,5 @@ class RideController(private val rideService: RideService) {
         @RequestParam(defaultValue = "10") size: Int
     ): ResponseEntity<List<RideResponse>> =
         ResponseEntity.ok(rideService.getRidesByDriverPaged(driverUserId, page, size))
+
 }

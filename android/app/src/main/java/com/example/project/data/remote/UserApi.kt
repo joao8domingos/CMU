@@ -30,4 +30,8 @@ interface UserApi {
 
     @GET("/users/{id}/balance")
     suspend fun getBalance(@Path("id") id: String): BalanceResponse
+
+    // UserApi.kt
+    @GET("/users/{targetId}/can-rate")
+    suspend fun canRate(@Path("targetId") targetId: String, @Query("authorUserId") authorUserId: String): CanRateResponse
 }

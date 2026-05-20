@@ -43,4 +43,7 @@ interface RideApi {
         @Query("page") page: Int = 0,
         @Query("size") size: Int = 10
     ): List<RideResponse>
+
+    @DELETE("/rides/{rideId}")
+    suspend fun cancelRide(@Path("rideId") rideId: String, @Query("driverUserId") driverUserId: String)
 }

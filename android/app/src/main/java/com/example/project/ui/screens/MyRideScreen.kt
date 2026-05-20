@@ -48,11 +48,20 @@ fun MyRidesScreen(
     val error_passanger by myRidesViewModel.error_passanger.collectAsState()
     val error_request by myRidesViewModel.error_request.collectAsState()
 
+    val cancelError by myRidesViewModel.cancelError.collectAsState()
+    val cancelSuccess by myRidesViewModel.cancelSuccess.collectAsState()
+
     // carrega a primeira vez
     LaunchedEffect(userId) {
         myRidesViewModel.loadDriverRides(userId, reset = true)
         myRidesViewModel.loadPassengerReservations(userId, reset = true)
         myRidesViewModel.loadRideRequests(userId, reset = true)
+    }
+
+    cancelError?.let {
+        LaunchedEffect(it) {
+            myRidesViewModel.clearCancelMessages()
+        }
     }
 
     Scaffold(
@@ -84,11 +93,17 @@ fun MyRidesScreen(
             }
 
             if (selectedTab == 0) {
+                cancelSuccess?.let {
+                    Text(it, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(16.dp))
+                }
+                cancelError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp))
+                }
                 error_conductor?.let {
-                    Text(
-                        it, color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                    Text(it, color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp))
                 }
             }
             else if (selectedTab == 1){
@@ -115,7 +130,10 @@ fun MyRidesScreen(
                     rides = driverRides,
                     isLoading = driverLoading,
                     hasMore = driverHasMore,
-                    onLoadMore = { myRidesViewModel.loadDriverRides(userId) }
+                    onLoadMore = { myRidesViewModel.loadDriverRides(userId) },
+                    onCancelRide = { rideId ->
+                        myRidesViewModel.cancelRide(rideId, userId)
+                    }
                 )
                 1 -> PassengerReservationsList(
                     reservations = passengerReservations,

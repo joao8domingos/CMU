@@ -10,6 +10,7 @@ data class Vehicle(
     val userId: String = "",
     val brand: String = "",
     val model: String = "",
+    @Column(unique = true, nullable = false)
     val plate: String = "",
     val capacity: Int = 0,
     @Column(columnDefinition = "TEXT")

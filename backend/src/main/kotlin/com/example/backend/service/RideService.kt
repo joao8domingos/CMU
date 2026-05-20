@@ -4,15 +4,18 @@ import com.example.backend.dto.CreateRideRequest
 import com.example.backend.dto.FavoriteLocationResponse
 import com.example.backend.dto.RideResponse
 import com.example.backend.model.Ride
+import com.example.backend.repository.UserRepository
 import com.example.backend.repository.RideRepository
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import org.springframework.stereotype.Service
 import kotlin.math.*
 import com.example.backend.repository.ReservationRepository
+import java.text.SimpleDateFormat
+import java.util.Date
 
 @Service
-class RideService(private val rideRepository: RideRepository, private val reservationRepository: ReservationRepository) {
+class RideService(private val rideRepository: RideRepository, private val reservationRepository: ReservationRepository, private val userRepository: UserRepository) {
 
     private val mapper = jacksonObjectMapper()
 
@@ -44,7 +47,9 @@ class RideService(private val rideRepository: RideRepository, private val reserv
     }
 
     fun getRidesByDriver(driverUserId: String): List<RideResponse> =
-        rideRepository.findByDriverUserId(driverUserId).map { toResponse(it) }
+        rideRepository.findByDriverUserId(driverUserId)
+            .filter { it.status == "ACTIVE" }
+            .map { toResponse(it) }
 
     fun getFavoriteLocations(driverUserId: String): List<FavoriteLocationResponse> =
         rideRepository
@@ -69,6 +74,9 @@ class RideService(private val rideRepository: RideRepository, private val reserv
         size: Int
     ): List<RideResponse> {
         val filtered = rideRepository.findAll().filter { ride ->
+
+            if (ride.status != "ACTIVE") return@filter false
+
             // Raio de partida
             if (haversineKm(departureLat, departureLng, ride.departureLat, ride.departureLng) > departureRadiusKm)
                 return@filter false
@@ -99,14 +107,14 @@ class RideService(private val rideRepository: RideRepository, private val reserv
     }
 
     fun getRidesByDriverPaged(driverUserId: String, page: Int, size: Int): List<RideResponse> {
-        val allRides = rideRepository.findByDriverUserId(driverUserId)
+        val allRides = rideRepository.findByDriverUserId(driverUserId).filter { it.status == "ACTIVE" }
         val fromIndex = page * size
 
         if (fromIndex >= allRides.size) 
             return emptyList()
 
         val toIndex = minOf(fromIndex + size, allRides.size)
-        
+
         return allRides.subList(fromIndex, toIndex).map { toResponse(it) }
     }
 
@@ -165,6 +173,41 @@ class RideService(private val rideRepository: RideRepository, private val reserv
 
 
     fun getRideById(rideId: String): RideResponse? = rideRepository.findById(rideId).orElse(null)?.let { toResponse(it) }
+
+
+    fun cancelRide(rideId: String, driverUserId: String) {
+        val ride = rideRepository.findById(rideId).orElseThrow { RuntimeException("Viagem não encontrada") }
+    
+        if (ride.driverUserId != driverUserId)
+            throw RuntimeException("Não autorizado")
+    
+        // Verifica se faltam mais de 24h para a partida
+        val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm")
+        val departure = sdf.parse(ride.departureTime)?: throw RuntimeException("Data de partida inválida")
+
+        val hoursUntilDeparture = (departure.time - Date().time) / 3_600_000L
+        if (hoursUntilDeparture < 24)
+            throw RuntimeException("Só é possível cancelar com mais de 24h de antecedência")
+    
+        // Reembolsa todos os passageiros com reserva ativa
+        val activeReservations = reservationRepository.findByRideIdAndStatus(rideId, "ACTIVE")
+
+        activeReservations.forEach { reservation ->
+            val passenger = userRepository.findById(reservation.passengerId).orElse(null)
+            if (passenger != null) {
+                userRepository.save(passenger.copy(balance = passenger.balance + reservation.amountPaid))
+            }
+            // Desconta ao condutor o que recebeu
+            val driver = userRepository.findById(driverUserId).orElse(null)
+            if (driver != null) {
+                userRepository.save(driver.copy(balance = driver.balance - reservation.amountPaid))
+            }
+            reservationRepository.save(reservation.copy(status = "CANCELLED"))
+        }
+    
+        // Marca a viagem como cancelada
+        rideRepository.save(ride.copy(status = "CANCELLED"))
+    }
 
     
 }

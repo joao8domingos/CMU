@@ -33,6 +33,7 @@ data class CreateRideState(
     val arrivalPhotoBase64: String? = null,
     val departureDate: String = "",
     val departureTime: String = "",
+    val arrivalDate: String = "",
     val estimatedArrivalTime: String = "",
     val recurrence: Recurrence = Recurrence.NONE,
     val vehiclePlate: String = "",
@@ -118,10 +119,6 @@ class CreateRideViewModel : ViewModel() {
         _state.value = _state.value.copy(departureTime = time)
     }
 
-    fun setEstimatedArrivalTime(time: String) {
-        _state.value = _state.value.copy(estimatedArrivalTime = time)
-    }
-
     fun setRecurrence(r: Recurrence) {
         _state.value = _state.value.copy(recurrence = r)
     }
@@ -146,6 +143,23 @@ class CreateRideViewModel : ViewModel() {
         _state.value = _state.value.copy(notes = notes)
     }
 
+    fun setArrivalDate(date: String) {
+        _state.value = _state.value.copy(arrivalDate = date)
+    }
+
+    fun setEstimatedArrivalTime(time: String) {
+        _state.value = _state.value.copy(estimatedArrivalTime = time)
+    }
+
+    private fun isArrivalAfterDeparture(depDate: String, depTime: String, arrDate: String, arrTime: String): Boolean {
+        return try {
+            val sdf = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
+            val departure = sdf.parse("$depDate $depTime") ?: return false
+            val arrival   = sdf.parse("$arrDate $arrTime") ?: return false
+            arrival.after(departure)
+        } catch (_: Exception) { false }
+    }
+
     fun addVehiclePhoto(context: Context, uri: Uri) {
         viewModelScope.launch {
             val base64 = uriToBase64(context, uri) ?: return@launch
@@ -166,32 +180,31 @@ class CreateRideViewModel : ViewModel() {
     fun createRide() {
         val s = _state.value
         val userId = UserSession.userId ?: run {
-            _state.value = _state.value.copy(errorMessage = "Sessão expirada")
-            return
+            _state.value = _state.value.copy(errorMessage = "Sessão expirada"); return
         }
         if (s.departureAddress.isBlank() || s.departureLat == 0.0) {
-            _state.value = _state.value.copy(errorMessage = "Define o ponto de partida no mapa")
-            return
+            _state.value = _state.value.copy(errorMessage = "Define o ponto de partida no mapa"); return
         }
         if (s.arrivalAddress.isBlank() || s.arrivalLat == 0.0) {
-            _state.value = _state.value.copy(errorMessage = "Define o ponto de chegada no mapa")
-            return
+            _state.value = _state.value.copy(errorMessage = "Define o ponto de chegada no mapa"); return
         }
-        if (s.departureDate.isBlank() || s.departureTime.isBlank() || s.estimatedArrivalTime.isBlank()) {
-            _state.value = _state.value.copy(errorMessage = "Define a data e hora da viagem")
-            return
+        if (s.departureDate.isBlank() || s.departureTime.isBlank()) {
+            _state.value = _state.value.copy(errorMessage = "Define a data e hora de partida"); return
+        }
+        if (s.arrivalDate.isBlank() || s.estimatedArrivalTime.isBlank()) {
+            _state.value = _state.value.copy(errorMessage = "Define a data e hora de chegada"); return
+        }
+        if (!isArrivalAfterDeparture(s.departureDate, s.departureTime, s.arrivalDate, s.estimatedArrivalTime)) {
+            _state.value = _state.value.copy(errorMessage = "A chegada tem de ser depois da partida"); return
         }
         if (s.vehiclePlate.isBlank()) {
-            _state.value = _state.value.copy(errorMessage = "Introduz a matrícula do veículo")
-            return
+            _state.value = _state.value.copy(errorMessage = "Introduz a matrícula do veículo"); return
         }
         val costDouble = s.cost.replace(",", ".").toDoubleOrNull() ?: run {
-            _state.value = _state.value.copy(errorMessage = "Custo inválido")
-            return
+            _state.value = _state.value.copy(errorMessage = "Custo inválido"); return
         }
         val capacityInt = s.capacity.toIntOrNull()?.takeIf { it > 0 } ?: run {
-            _state.value = _state.value.copy(errorMessage = "Capacidade inválida (mínimo 1)")
-            return
+            _state.value = _state.value.copy(errorMessage = "Capacidade inválida (mínimo 1)"); return
         }
 
         viewModelScope.launch {
@@ -207,7 +220,7 @@ class CreateRideViewModel : ViewModel() {
                         arrivalLng = s.arrivalLng,
                         arrivalAddress = s.arrivalAddress,
                         departureTime = "${s.departureDate} ${s.departureTime}",
-                        estimatedArrivalTime = "${s.departureDate} ${s.estimatedArrivalTime}",
+                        estimatedArrivalTime = "${s.arrivalDate} ${s.estimatedArrivalTime}",
                         cost = costDouble,
                         capacity = capacityInt,
                         cancellationDeadlineHours = s.cancellationDeadlineHours.toInt(),

@@ -62,6 +62,8 @@ fun CreateRideScreen(
     var showDepartureTimePicker by remember { mutableStateOf(false) }
     var showArrivalTimePicker by remember { mutableStateOf(false) }
 
+    var showArrivalDatePicker by remember { mutableStateOf(false) }
+
     val departurePL = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri -> uri?.let { viewModel.setDeparturePhoto(context, it) } }
@@ -107,6 +109,30 @@ fun CreateRideScreen(
             },
             onDismiss = { showArrivalPicker = false }
         )
+    }
+
+    if (showArrivalDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = System.currentTimeMillis()
+        )
+        DatePickerDialog(
+            onDismissRequest = { showArrivalDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        viewModel.setArrivalDate(
+                            SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(millis))
+                        )
+                    }
+                    showArrivalDatePicker = false
+                }) { Text(stringResource(R.string.create_ride_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showArrivalDatePicker = false }) {
+                    Text(stringResource(R.string.create_ride_cancel))
+                }
+            }
+        ) { DatePicker(state = datePickerState) }
     }
 
     if (showDatePicker) {
@@ -239,26 +265,28 @@ fun CreateRideScreen(
                 icon = Icons.Default.Schedule
             )
 
-            OutlinedButton(
-                onClick = { showDatePicker = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    Icons.Default.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-                Text(
-                    if (state.departureDate.isBlank())
-                        stringResource(R.string.create_ride_select_date)
-                    else state.departureDate
-                )
-            }
-
+            // — Partida —
+            Text(
+                "Partida",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.CalendarMonth, null, modifier = Modifier.padding(end = 4.dp))
+                    Text(
+                        if (state.departureDate.isBlank())
+                            stringResource(R.string.create_ride_select_date)
+                        else state.departureDate
+                    )
+                }
                 OutlinedButton(
                     onClick = { showDepartureTimePicker = true },
                     modifier = Modifier.weight(1f)
@@ -267,6 +295,32 @@ fun CreateRideScreen(
                         if (state.departureTime.isBlank())
                             stringResource(R.string.create_ride_departure_time)
                         else state.departureTime
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // — Chegada —
+            Text(
+                "Chegada estimada",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { showArrivalDatePicker = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.CalendarMonth, null, modifier = Modifier.padding(end = 4.dp))
+                    Text(
+                        if (state.arrivalDate.isBlank())
+                            stringResource(R.string.create_ride_select_date)
+                        else state.arrivalDate
                     )
                 }
                 OutlinedButton(

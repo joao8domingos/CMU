@@ -15,11 +15,41 @@ import androidx.compose.ui.unit.dp
 import com.example.project.data.model.RideResponse
 
 @Composable
-fun DriverRideCard(ride: RideResponse) {
+fun DriverRideCard(
+    ride: RideResponse,
+    onCancelRide: (() -> Unit)? = null
+) {
+    var showConfirmDialog by remember { mutableStateOf(false) }
+
+    if (showConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmDialog = false },
+            title = { Text("Cancelar viagem") },
+            text = { Text("Tens a certeza que queres cancelar esta viagem? Os passageiros serão reembolsados.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmDialog = false
+                        onCancelRide?.invoke()
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) { Text("Cancelar viagem") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmDialog = false }) {
+                    Text("Voltar")
+                }
+            }
+        )
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -27,22 +57,30 @@ fun DriverRideCard(ride: RideResponse) {
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.bodyLarge
             )
-
             Spacer(modifier = Modifier.height(4.dp))
-
+            Text("📅 ${ride.departureTime}", style = MaterialTheme.typography.bodySmall)
             Text(
-                "📅 ${ride.departureTime}",
+                "💶 ${ride.cost}€ · ${ride.availableSeats}/${ride.capacity} lugares",
                 style = MaterialTheme.typography.bodySmall
             )
-            Text("" +
-                    "💶 ${ride.cost}€ · ${ride.availableSeats}/${ride.capacity} lugares",
-                style = MaterialTheme.typography.bodySmall
-            )
-
             if (ride.recurrence != "NONE") {
-                Text("🔁 ${ride.recurrence.lowercase().replaceFirstChar { it.uppercase() }}",
+                Text(
+                    "🔁 ${ride.recurrence.lowercase().replaceFirstChar { it.uppercase() }}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary)
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            if (onCancelRide != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    onClick = { showConfirmDialog = true },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Cancelar viagem")
+                }
             }
         }
     }

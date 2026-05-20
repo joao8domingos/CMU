@@ -1,5 +1,19 @@
 package com.example.project.data.model
 
+
+data class CanRateResponse(
+    val canRateAsPassenger: Boolean,
+    val canRateAsDriver: Boolean
+)
+
+
+data class RatingRequest(
+    val authorUserId: String,
+    val stars: Int,
+    val comment: String,
+    val role: String = "PASSENGER"
+)
+
 data class UserProfileResponse(
     val id: String?,
     val name: String,
@@ -8,8 +22,12 @@ data class UserProfileResponse(
     val photoBase64: String?,
     val averageRating: Float,
     val totalRatings: Int,
-    val ratings: Map<String, Int>,  // Gson deserializa chaves como String
+    val ratings: Map<String, Int>,
+    val ratingsAsDriver: Map<String, Int> = emptyMap(),
+    val ratingsAsPassenger: Map<String, Int> = emptyMap(),
     val comments: List<CommentDto>,
+    val commentsAsDriver: List<CommentDto> = emptyList(),
+    val commentsAsPassenger: List<CommentDto> = emptyList(),
     val vehicles: List<VehicleDto>,
     val balance: Double = 0.0
 )
@@ -37,11 +55,6 @@ data class AddVehicleRequest(
     val photoBase64: String? = null
 )
 
-data class RatingRequest(
-    val authorUserId: String,
-    val stars: Int,
-    val comment: String
-)
 
 data class PhotoRequest(
     val photoBase64: String

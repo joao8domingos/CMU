@@ -5,6 +5,7 @@ import com.example.backend.repository.RatingRepository
 import com.example.backend.repository.UserRepository
 import com.example.backend.repository.VehicleRepository
 import org.springframework.stereotype.Service
+import com.example.backend.model.*
 
 @Service
 class UserService(
@@ -16,13 +17,18 @@ class UserService(
         val user = userRepository.findById(userId).orElse(null) ?: return null
         val ratings = ratingRepository.findByTargetUserId(userId)
         val vehicles = vehicleRepository.findByUserId(userId)
-
-        val ratingMap = mapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0).toMutableMap()
-        ratings.forEach { ratingMap[it.stars] = (ratingMap[it.stars] ?: 0) + 1 }
-
+    
+        fun toRatingMap(list: List<Rating>): Map<Int, Int> =
+            mapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0).toMutableMap().also { map ->
+                list.forEach { map[it.stars] = (map[it.stars] ?: 0) + 1 }
+            }
+    
+        val ratingsAsDriver    = ratings.filter { it.role == "DRIVER" }
+        val ratingsAsPassenger = ratings.filter { it.role == "PASSENGER" }
+    
         val average = if (ratings.isEmpty()) 0f
             else ratings.sumOf { it.stars }.toFloat() / ratings.size
-
+    
         return UserProfileResponse(
             id = user.id,
             name = user.name,
@@ -31,12 +37,16 @@ class UserService(
             photoBase64 = user.photoBase64,
             averageRating = average,
             totalRatings = ratings.size,
-            ratings = ratingMap,
+            ratings = toRatingMap(ratings),
+            ratingsAsDriver = toRatingMap(ratingsAsDriver),
+            ratingsAsPassenger = toRatingMap(ratingsAsPassenger),
             comments = ratings.map { CommentDto(it.authorName, it.stars, it.comment) },
+            commentsAsDriver = ratingsAsDriver.map { CommentDto(it.authorName, it.stars, it.comment) },
+            commentsAsPassenger = ratingsAsPassenger.map { CommentDto(it.authorName, it.stars, it.comment) },
             vehicles = vehicles.map {
                 VehicleDto(it.id, it.brand, it.model, it.plate, it.capacity, it.photoBase64)
             },
-            balance = user.balance 
+            balance = user.balance
         )
     }
 

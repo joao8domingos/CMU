@@ -1,44 +1,25 @@
 package com.example.project.ui.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.material3.CheckboxDefaults.colors
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import com.example.project.ui.viewmodel.ProfileViewModel
-import com.example.project.data.model.UserProfileResponse
-import androidx.compose.foundation.lazy.LazyColumn
-
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.unit.dp
-import com.example.project.utils.NetworkUtils
-import android.widget.RatingBar
-import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.res.stringResource
-import com.example.project.R
-import com.example.project.ui.components.RatingDialog
-
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.example.project.R
+import com.example.project.data.model.UserProfileResponse
+import com.example.project.ui.viewmodel.ProfileViewModel
+import com.example.project.utils.NetworkUtils
 
 @Composable
 fun ProfileContent(
@@ -50,11 +31,10 @@ fun ProfileContent(
     paddingValues: PaddingValues,
     viewModel: ProfileViewModel
 ) {
-
-    var showRatingDialog by remember { mutableStateOf(false) }
     val isWifi = remember { NetworkUtils.isOnWifi(context) }
+    val canRate by viewModel.canRate.collectAsState()
+    var showRatingDialogRole by remember { mutableStateOf<String?>(null) }
 
-    // launcher para escolher foto da galeria
     val photoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -77,7 +57,8 @@ fun ProfileContent(
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                profile.name, style = MaterialTheme.typography.headlineSmall,
+                profile.name,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -137,33 +118,54 @@ fun ProfileContent(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // Histograma de ratings
+        // Avaliações como Condutor
         item {
-            ProfileSection(title = stringResource(R.string.profile_content_ratings)) {
+            ProfileSection(title = "🚗 Avaliações como Condutor") {
                 (5 downTo 1).forEach { stars ->
-                    val count = profile.ratings[stars.toString()] ?: 0
-                    //val count = 0
-                    val total = profile.ratings.values.sum().takeIf { it > 0 } ?: 1
+                    val count = profile.ratingsAsDriver[stars.toString()] ?: 0
+                    val total = profile.ratingsAsDriver.values.sum().takeIf { it > 0 } ?: 1
                     RatingBar(stars = stars, count = count, fraction = count.toFloat() / total)
                     Spacer(modifier = Modifier.height(6.dp))
                 }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (!isOwnProfile && currentUserId != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = { showRatingDialog = true }
-                ) {
-                    Text(stringResource(R.string.add_ratings))
+                if (!isOwnProfile && currentUserId != null && canRate.canRateAsPassenger) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showRatingDialogRole = "DRIVER" },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Avaliar como condutor")
+                    }
                 }
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // Comentários
+        // Avaliações como Passageiro
         item {
-            ProfileSection(title = stringResource(R.string.profile_content_comments)) {
-                if (profile.comments.isEmpty()) {
+            ProfileSection(title = "🧍 Avaliações como Passageiro") {
+                (5 downTo 1).forEach { stars ->
+                    val count = profile.ratingsAsPassenger[stars.toString()] ?: 0
+                    val total = profile.ratingsAsPassenger.values.sum().takeIf { it > 0 } ?: 1
+                    RatingBar(stars = stars, count = count, fraction = count.toFloat() / total)
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+                if (!isOwnProfile && currentUserId != null && canRate.canRateAsDriver) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showRatingDialogRole = "PASSENGER" },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Avaliar como passageiro")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // Comentários como Condutor
+        item {
+            ProfileSection(title = "💬 Comentários como Condutor") {
+                if (profile.commentsAsDriver.isEmpty()) {
                     Text(
                         text = stringResource(R.string.profile_content_no_comments),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -171,30 +173,44 @@ fun ProfileContent(
                 }
             }
         }
+        items(profile.commentsAsDriver) { comment ->
+            CommentCard(comment = comment)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
-        items(profile.comments) { comment ->
+        // Comentários como Passageiro
+        item {
+            ProfileSection(title = "💬 Comentários como Passageiro") {
+                if (profile.commentsAsPassenger.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.profile_content_no_comments),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        items(profile.commentsAsPassenger) { comment ->
             CommentCard(comment = comment)
             Spacer(modifier = Modifier.height(8.dp))
         }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
-
     }
 
-    if (showRatingDialog && currentUserId != null) {
+    // Fora do LazyColumn
+    showRatingDialogRole?.let { role ->
         RatingDialog(
-            onDismiss = { showRatingDialog = false },
+            onDismiss = { showRatingDialogRole = null },
             onConfirm = { stars, comment ->
-                viewModel.submitRating(profile.id ?: "", currentUserId, stars, comment)
-                showRatingDialog = false
+                viewModel.submitRating(profile.id ?: "", currentUserId!!, stars, comment, role)
+                showRatingDialogRole = null
             }
         )
     }
-
 }
 
 @Composable
-private fun BalanceSection(
+fun BalanceSection(
     balance: Double,
     isOwnProfile: Boolean,
     onSetBalance: (Double) -> Unit
@@ -271,8 +287,11 @@ private fun BalanceSection(
             }
             errorMsg?.let {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(it, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
     }

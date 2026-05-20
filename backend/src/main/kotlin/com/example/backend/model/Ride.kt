@@ -28,5 +28,6 @@ data class Ride(
     @Column(columnDefinition = "TEXT")
     val arrivalPhotoBase64: String? = null,
     val notes: String? = null,
-    val isFavoriteDeparture: Boolean = false
+    val isFavoriteDeparture: Boolean = false,
+    val status: String = "ACTIVE"
 )
