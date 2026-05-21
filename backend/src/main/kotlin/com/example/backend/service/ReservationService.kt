@@ -120,7 +120,7 @@ class ReservationService(
             val departure = SimpleDateFormat("dd/MM/yyyy HH:mm").parse(departureTime)
                 ?: return false  // ← em caso de erro, não reembolsa
             val cutoff = Date(departure.time - deadlineHours * 3_600_000L)
-            Date().before(cutoff)
+            Date().before(cutoff) // ← se a data atual for antes do cutoff, reembolsa; caso contrário, não reembolsa
         } catch (_: Exception) { false }  // ← era true, agora é false
     }
 

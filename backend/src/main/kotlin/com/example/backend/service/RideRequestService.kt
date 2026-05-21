@@ -54,12 +54,12 @@ class RideRequestService(
         val all = rideRequestRepository.findByPassengerId(passengerId)
         val fromIndex = page * size
 
-        if (fromIndex >= all.size) 
+        if (fromIndex >= all.size) // se o índice inicial for maior que o número total de pedidos, retorna lista vazia
             return emptyList()
 
         val toIndex = minOf(fromIndex + size, all.size)
         
-        return all.subList(fromIndex, toIndex).map { toResponse(it) }
+        return all.subList(fromIndex, toIndex).map { toResponse(it) } // retorna apenas a sublista correspondente à página solicitada
     }
 
     fun cancelRequest(requestId: String, passengerId: String): RideRequestResponse {
@@ -71,7 +71,7 @@ class RideRequestService(
 
     //Filtra viagens ativas com capacidade disponível que satisfaçam os requisitos geográficos e temporais dos pedidos do user.
     fun findMatchingRides(passengerId: String): List<String> {
-        val activeRequests = rideRequestRepository.findByPassengerIdAndStatus(passengerId, "ACTIVE")
+        val activeRequests = rideRequestRepository.findByPassengerIdAndStatus(passengerId, "ACTIVE") // se o passageiro não tiver pedidos ativos, não há correspondências a serem feitas
         if (activeRequests.isEmpty()) return emptyList()
 
         return rideRepository.findAll().filter { ride ->

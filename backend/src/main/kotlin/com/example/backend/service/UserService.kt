@@ -26,6 +26,11 @@ class UserService(
         val ratingsAsDriver    = ratings.filter { it.role == "DRIVER" }
         val ratingsAsPassenger = ratings.filter { it.role == "PASSENGER" }
     
+
+        //Dados para gráfico de barras: contagem de cada classificação (1 a 5 estrelas) no perfil do user
+        val ratingMap = mapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0).toMutableMap()
+        ratings.forEach { ratingMap[it.stars] = (ratingMap[it.stars] ?: 0) + 1 }
+
         val average = if (ratings.isEmpty()) 0f
             else ratings.sumOf { it.stars }.toFloat() / ratings.size
     
