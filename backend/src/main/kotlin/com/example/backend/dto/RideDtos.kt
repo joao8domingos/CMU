@@ -1,4 +1,5 @@
 package com.example.backend.dto
+import com.fasterxml.jackson.annotation.JsonProperty
 
 data class CreateRideRequest(
     val driverUserId: String,
@@ -42,6 +43,7 @@ data class RideResponse(
     val departurePhotoBase64: String?,
     val arrivalPhotoBase64: String?,
     val notes: String?,
+    @get:JsonProperty("isFavoriteDeparture")
     val isFavoriteDeparture: Boolean,
     val availableSeats: Int = 0
 )

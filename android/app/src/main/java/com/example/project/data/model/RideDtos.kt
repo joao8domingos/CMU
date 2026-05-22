@@ -1,4 +1,5 @@
 package com.example.project.data.model
+import com.google.gson.annotations.SerializedName
 
 data class CreateRideRequest(
     val driverUserId: String,
@@ -42,6 +43,7 @@ data class RideResponse(
     val departurePhotoBase64: String?,
     val arrivalPhotoBase64: String?,
     val notes: String?,
+    @SerializedName("isFavoriteDeparture")
     val isFavoriteDeparture: Boolean,
     val availableSeats: Int = 0
 )
