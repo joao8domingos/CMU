@@ -27,7 +27,8 @@ import com.example.project.R
 fun MyRidesScreen(
     userId: String,
     onBackClick: () -> Unit,
-    myRidesViewModel: MyRidesViewModel = viewModel()
+    myRidesViewModel: MyRidesViewModel = viewModel(),
+    onConfirmAttendance: (rideId: String) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("🚗 Condutor", "🧍 Passageiro", "⏳ Pedidos")
@@ -133,7 +134,8 @@ fun MyRidesScreen(
                     onLoadMore = { myRidesViewModel.loadDriverRides(userId) },
                     onCancelRide = { rideId ->
                         myRidesViewModel.cancelRide(rideId, userId)
-                    }
+                    },
+                    onConfirmAttendance = onConfirmAttendance
                 )
                 1 -> PassengerReservationsList(
                     reservations = passengerReservations,

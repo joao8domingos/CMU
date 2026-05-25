@@ -15,24 +15,17 @@ class UserService(
 ) {
     fun getUserProfile(userId: String): UserProfileResponse? {
         val user = userRepository.findById(userId).orElse(null) ?: return null
-        val ratings = ratingRepository.findByTargetUserId(userId)
+        val allRatings = ratingRepository.findByTargetUserId(userId)
         val vehicles = vehicleRepository.findByUserId(userId)
+
+        val countedRatings = allRatings.filter { it.countedInAverage }
     
-        fun toRatingMap(list: List<Rating>): Map<Int, Int> =
-            mapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0).toMutableMap().also { map ->
-                list.forEach { map[it.stars] = (map[it.stars] ?: 0) + 1 }
-            }
-    
-        val ratingsAsDriver    = ratings.filter { it.role == "DRIVER" }
-        val ratingsAsPassenger = ratings.filter { it.role == "PASSENGER" }
+        val ratingsAsDriver    = countedRatings.filter { it.role == "DRIVER" }
+        val ratingsAsPassenger = countedRatings.filter { it.role == "PASSENGER" }
     
 
-        //Dados para gráfico de barras: contagem de cada classificação (1 a 5 estrelas) no perfil do user
-        val ratingMap = mapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0).toMutableMap()
-        ratings.forEach { ratingMap[it.stars] = (ratingMap[it.stars] ?: 0) + 1 }
-
-        val average = if (ratings.isEmpty()) 0f
-            else ratings.sumOf { it.stars }.toFloat() / ratings.size
+        val average = if (countedRatings.isEmpty()) 0f
+            else countedRatings.sumOf { it.stars }.toFloat() / countedRatings.size
     
         return UserProfileResponse(
             id = user.id,
@@ -41,11 +34,11 @@ class UserService(
             email = user.email,
             photoBase64 = user.photoBase64,
             averageRating = average,
-            totalRatings = ratings.size,
-            ratings = toRatingMap(ratings),
+            totalRatings = countedRatings.size,
+            ratings = toRatingMap(countedRatings),
             ratingsAsDriver = toRatingMap(ratingsAsDriver),
             ratingsAsPassenger = toRatingMap(ratingsAsPassenger),
-            comments = ratings.map { CommentDto(it.authorName, it.stars, it.comment) },
+            comments = countedRatings.map { CommentDto(it.authorName, it.stars, it.comment) },
             commentsAsDriver = ratingsAsDriver.map { CommentDto(it.authorName, it.stars, it.comment) },
             commentsAsPassenger = ratingsAsPassenger.map { CommentDto(it.authorName, it.stars, it.comment) },
             vehicles = vehicles.map {
@@ -55,6 +48,11 @@ class UserService(
         )
     }
 
+    private fun toRatingMap(list: List<Rating>): Map<Int, Int> =
+        mapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0).toMutableMap().also { map ->
+        list.forEach { map[it.stars] = (map[it.stars] ?: 0) + 1 }
+    }
+    
     fun updateUser(userId: String, request: UpdateUserRequest): Boolean {
         val user = userRepository.findById(userId).orElse(null) ?: return false
         userRepository.save(user.copy(name = request.name, email = request.email))
@@ -69,7 +67,7 @@ class UserService(
 
     fun searchUsers(query: String, page: Int, size: Int): List<UserSearchResult> {
         val allResults = userRepository.findByNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query, query)
-        
+        .filter { !it.isBlocked }        
         // paginação manual
         val fromIndex = page * size
 
@@ -79,11 +77,21 @@ class UserService(
         val toIndex = minOf(fromIndex + size, allResults.size)
         
         return allResults.subList(fromIndex, toIndex).map { user ->
-            val ratings = ratingRepository.findByTargetUserId(user.id ?: "")
-            val average = if (ratings.isEmpty()) 0f
-                else ratings.sumOf { it.stars }.toFloat() / ratings.size
+            //val ratings = ratingRepository.findByTargetUserId(user.id ?: "")
+            val countedRatings = ratingRepository
+                .findByTargetUserIdAndCountedInAverage(user.id ?: "", true)
+            val average = if (countedRatings.isEmpty()) 0f
+                else countedRatings.sumOf { it.stars }.toFloat() / countedRatings.size
                 
-            UserSearchResult(user.id, user.name, user.username, average, ratings.size)
+            //UserSearchResult(user.id, user.name, user.username, average, ratings.size)
+            UserSearchResult(
+                id = user.id,
+                name = user.name,
+                username = user.username,
+                averageRating = average,
+                totalRatings = countedRatings.size,
+                photoBase64 = user.photoBase64
+            )
         }
     }
 

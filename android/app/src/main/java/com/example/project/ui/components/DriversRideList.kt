@@ -25,7 +25,8 @@ fun DriverRidesList(
     isLoading: Boolean,
     hasMore: Boolean,
     onLoadMore: () -> Unit,
-    onCancelRide: (rideId: String) -> Unit
+    onCancelRide: (rideId: String) -> Unit,
+    onConfirmAttendance: (rideId: String) -> Unit
 ) {
     val listState = rememberLazyListState()
 
@@ -56,7 +57,7 @@ fun DriverRidesList(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(rides, key = { it.id }) { ride ->
-            DriverRideCard(ride = ride, onCancelRide = { onCancelRide(ride.id) })
+            DriverRideCard(ride = ride, onCancelRide = { onCancelRide(ride.id) }, onConfirmAttendance = { onConfirmAttendance(ride.id) })
         }
 
         if (isLoading) {

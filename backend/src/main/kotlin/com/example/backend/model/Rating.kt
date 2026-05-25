@@ -12,5 +12,6 @@ data class Rating(
     val authorName: String = "",
     val stars: Int = 0,
     val comment: String = "",
-    val role: String = "PASSENGER"
+    val role: String = "PASSENGER",
+    val countedInAverage: Boolean = true
 )

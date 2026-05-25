@@ -8,4 +8,6 @@ import org.springframework.stereotype.Repository
 interface RatingRepository : JpaRepository<Rating, String> {
     fun findByTargetUserId(targetUserId: String): List<Rating>
     fun findByTargetUserIdAndAuthorUserId(targetUserId: String, authorUserId: String): Rating?
+    fun findByTargetUserIdAndCountedInAverage(targetUserId: String, countedInAverage: Boolean): List<Rating>
+    fun findByAuthorUserId(authorUserId: String): List<Rating>
 }

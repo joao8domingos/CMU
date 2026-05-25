@@ -62,7 +62,8 @@ data class UserSearchResult(
     val name: String,
     val username: String,
     val averageRating: Float,
-    val totalRatings: Int
+    val totalRatings: Int,
+    val photoBase64: String?
 )
 
 

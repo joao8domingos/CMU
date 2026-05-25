@@ -3,6 +3,7 @@ package com.example.project.data.remote
 import com.example.project.data.model.CreateReservationRequest
 import com.example.project.data.model.ReservationResponse
 import retrofit2.http.*
+import com.example.project.data.model.*
 
 interface ReservationApi {
     @POST("/rides/{rideId}/reservations")
@@ -45,4 +46,17 @@ interface ReservationApi {
     suspend fun getPassengerReservations(
         @Path("passengerId") passengerId: String
     ): List<ReservationResponse>
+
+    @GET("/rides/{rideId}/passengers")
+    suspend fun getActivePassengers(
+        @Path("rideId") rideId: String,
+        @Query("driverUserId") driverUserId: String
+    ): List<PassengerAttendanceDto>
+
+    @POST("/rides/{rideId}/reservations/{reservationId}/confirm")
+    suspend fun confirmAttendance(
+        @Path("rideId") rideId: String,
+        @Path("reservationId") reservationId: String,
+        @Body request: ConfirmAttendanceRequest
+    ): ConfirmAttendanceResponse
 }

@@ -20,6 +20,12 @@ class RideService(private val rideRepository: RideRepository, private val reserv
     private val mapper = jacksonObjectMapper()
 
     fun createRide(request: CreateRideRequest): RideResponse {
+        val driver = userRepository.findById(request.driverUserId)
+            .orElseThrow { RuntimeException("Utilizador não encontrado") }
+
+        if (driver.isBlocked)
+            throw RuntimeException("Conta suspensa. Não é possível criar viagens.")
+
         val ride = rideRepository.save(
             Ride(
                 driverUserId = request.driverUserId,

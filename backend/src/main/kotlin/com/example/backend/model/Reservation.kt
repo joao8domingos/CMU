@@ -12,5 +12,7 @@ data class Reservation(
     val weatherCondition: String = "NONE",
     val status: String = "ACTIVE",
     val amountPaid: Double = 0.0,
-    val createdAt: String = ""
+    val createdAt: String = "",
+    val confirmationPin: String = "",      
+    val attended: Boolean? = null,           
 )

@@ -1,12 +1,12 @@
 package com.example.backend.service
 
-import com.example.backend.dto.RatingRequest
 import com.example.backend.dto.CanRateResponse
+import com.example.backend.dto.RatingRequest
 import com.example.backend.model.Rating
 import com.example.backend.repository.RatingRepository
-import com.example.backend.repository.UserRepository
-import com.example.backend.repository.RideRepository
 import com.example.backend.repository.ReservationRepository
+import com.example.backend.repository.RideRepository
+import com.example.backend.repository.UserRepository
 import org.springframework.stereotype.Service
 
 @Service
@@ -16,36 +16,112 @@ class RatingService(
     private val rideRepository: RideRepository,
     private val reservationRepository: ReservationRepository
 ) {
+
     fun submitRating(targetUserId: String, request: RatingRequest): Boolean {
         val author = userRepository.findById(request.authorUserId).orElse(null) ?: return false
 
-        // sobrescreve rating anterior se já existir (enunciado exige isto)
-        val existing = ratingRepository.findByTargetUserIdAndAuthorUserId(
-            targetUserId, request.authorUserId
+        // Utilizadores bloqueados não podem avaliar
+        if (author.isBlocked) return false
+
+        // Avaliações contadas do alvo, excluindo avaliação anterior deste autor (caso seja overwrite)
+        val countedRatingsOfTarget = ratingRepository
+            .findByTargetUserIdAndCountedInAverage(targetUserId, true)
+            .filter { it.authorUserId != request.authorUserId }
+
+        // Calcula novo trustScore do autor
+        val newTrustScore = computeNewTrustScore(
+            currentScore = author.trustScore,
+            newStars = request.stars,
+            countedRatings = countedRatingsOfTarget
         )
-        val rating = existing?.copy(
+
+        val wasAlreadyShadowbanned = author.isShadowbanned
+        val isNowShadowbanned = newTrustScore < 0.3
+        val isNowBlocked = newTrustScore < 0.1
+
+        // Se o autor acabou de entrar em shadowban, invalida todas as avaliações anteriores dele
+        if (!wasAlreadyShadowbanned && isNowShadowbanned) {
+            val previousRatings = ratingRepository.findByAuthorUserId(request.authorUserId)
+            previousRatings.forEach { rating ->
+                if (rating.countedInAverage) {
+                    ratingRepository.save(rating.copy(countedInAverage = false))
+                }
+            }
+        }
+
+        // A nova avaliação só conta se o autor não for shadowbanned após este rating
+        val countedInAverage = !isNowShadowbanned
+
+        // Guarda ou substitui a avaliação
+        val existing = ratingRepository.findByTargetUserIdAndAuthorUserId(targetUserId, request.authorUserId)
+        val ratingToSave = existing?.copy(
             stars = request.stars,
-            comment = request.comment
+            comment = request.comment,
+            role = request.role,
+            countedInAverage = countedInAverage
         ) ?: Rating(
             targetUserId = targetUserId,
             authorUserId = request.authorUserId,
             authorName = author.name,
             stars = request.stars,
-            comment = request.comment
+            comment = request.comment,
+            role = request.role,
+            countedInAverage = countedInAverage
         )
-        ratingRepository.save(rating)
+        ratingRepository.save(ratingToSave)
+
+        // Atualiza o utilizador autor
+        userRepository.save(
+            author.copy(
+                trustScore = newTrustScore,
+                isShadowbanned = isNowShadowbanned,
+                isBlocked = isNowBlocked
+            )
+        )
+
         return true
     }
 
-    // RatingService.kt — adiciona
-    fun canRate(targetId: String, authorUserId: String): CanRateResponse {
+    /**
+     * Calcula o novo trustScore do autor com base no desvio entre a sua avaliação
+     * e a média atual do alvo.
+     *
+     * Regras:
+     *  - Menos de 3 avaliações no alvo → sem penalização nem benefício (média não é representativa)
+     *  - Desvio ≤ 0.5 → +0.05 (muito próximo da média)
+     *  - Desvio ≤ 1.0 → +0.02 (razoavelmente próximo)
+     *  - Desvio em (1.0, 2.0) → sem alteração (zona neutra)
+     *  - Desvio ≥ 2.0 → -0.10 (outlier claro)
+     *  - Desvio ≥ 3.0 → -0.20 (outlier extremo)
+     */
+    private fun computeNewTrustScore(
+        currentScore: Double,
+        newStars: Int,
+        countedRatings: List<Rating>
+    ): Double {
+        if (countedRatings.size < 3) return currentScore
 
-        // author foi passageiro numa viagem em que target era condutor?
+        val average = countedRatings.sumOf { it.stars }.toDouble() / countedRatings.size
+        val deviation = Math.abs(newStars.toDouble() - average)
+
+        val delta = when {
+            deviation <= 0.5 -> +0.05
+            deviation <= 1.0 -> +0.02
+            deviation >= 3.0 -> -0.20
+            deviation >= 2.0 -> -0.10
+            else             ->  0.00  // zona neutra: desvio entre 1.0 e 2.0
+        }
+
+        return (currentScore + delta).coerceIn(0.0, 1.0)
+    }
+
+    fun canRate(targetId: String, authorUserId: String): CanRateResponse {
         val ridesAsDriver = rideRepository.findByDriverUserId(targetId)
         val rideIdsAsDriver = ridesAsDriver.map { it.id ?: "" }.toSet()
-        val authorWasPassenger = reservationRepository.findByPassengerIdAndStatus(authorUserId, "ACTIVE").any { it.rideId in rideIdsAsDriver }
+        val authorWasPassenger = reservationRepository
+            .findByPassengerIdAndStatus(authorUserId, "ACTIVE")
+            .any { it.rideId in rideIdsAsDriver }
 
-        // author era condutor e target foi passageiro numa viagem dele?
         val authorRidesAsDriver = rideRepository.findByDriverUserId(authorUserId)
         val authorRideIds = authorRidesAsDriver.map { it.id ?: "" }.toSet()
         val targetWasPassenger = reservationRepository

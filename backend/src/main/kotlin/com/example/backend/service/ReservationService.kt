@@ -9,6 +9,7 @@ import com.example.backend.repository.UserRepository
 import org.springframework.stereotype.Service
 import java.text.SimpleDateFormat
 import java.util.*
+import com.example.backend.dto.*
 
 @Service
 class ReservationService(
@@ -30,16 +31,24 @@ class ReservationService(
 
         val passenger = userRepository.findById(request.passengerId)
             .orElseThrow { RuntimeException("Utilizador não encontrado") }
+        
+        if (passenger.isBlocked)
+            throw RuntimeException("Conta suspensa. Não é possível fazer reservas.")
+        
         if (passenger.balance < ride.cost)
             throw RuntimeException("Saldo insuficiente")
         
         if (ride.driverUserId == request.passengerId)
             throw RuntimeException("Não podes reservar a tua própria viagem")
 
+        
+
         userRepository.save(passenger.copy(balance = passenger.balance - ride.cost))
         val driver = userRepository.findById(ride.driverUserId)
             .orElseThrow { RuntimeException("Condutor não encontrado") }
         userRepository.save(driver.copy(balance = driver.balance + ride.cost))
+
+        val pin = (100000..999999).random().toString()
 
         val reservation = reservationRepository.save(
             Reservation(
@@ -48,7 +57,8 @@ class ReservationService(
                 weatherCondition = request.weatherCondition,
                 status = "ACTIVE",
                 amountPaid = ride.cost,
-                createdAt = SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date())
+                createdAt = SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date()),
+                confirmationPin = pin
             )
         )
         return toResponse(reservation)
@@ -103,6 +113,42 @@ class ReservationService(
     fun getActiveReservationsByPassenger(passengerId: String): List<ReservationResponse> =
         reservationRepository.findByPassengerIdAndStatus(passengerId, "ACTIVE").map { toResponse(it) }
 
+    fun getActivePassengersForRide(rideId: String, driverUserId: String): List<PassengerAttendanceDto> {
+        val ride = rideRepository.findById(rideId)
+            .orElseThrow { RuntimeException("Viagem não encontrada") }
+        if (ride.driverUserId != driverUserId)
+            throw RuntimeException("Não autorizado")
+
+        return reservationRepository.findByRideIdAndStatus(rideId, "ACTIVE").map { reservation ->
+            val passenger = userRepository.findById(reservation.passengerId).orElse(null)
+            PassengerAttendanceDto(
+                reservationId = reservation.id ?: "",
+                passengerId = reservation.passengerId,
+                passengerName = passenger?.name ?: "Desconhecido",
+                attended = reservation.attended
+            )
+        }
+    }
+
+    fun confirmAttendance(rideId: String, reservationId: String, driverUserId: String, pin: String): Boolean {
+        val ride = rideRepository.findById(rideId)
+            .orElseThrow { RuntimeException("Viagem não encontrada") }
+        if (ride.driverUserId != driverUserId)
+            throw RuntimeException("Não autorizado")
+
+        val reservation = reservationRepository.findById(reservationId)
+            .orElseThrow { RuntimeException("Reserva não encontrada") }
+        if (reservation.rideId != rideId)
+            throw RuntimeException("Reserva não pertence a esta viagem")
+        if (reservation.status != "ACTIVE")
+            throw RuntimeException("Reserva não está ativa")
+
+        if (reservation.confirmationPin != pin) return false  // PIN errado
+
+        reservationRepository.save(reservation.copy(attended = true))
+        return true
+    }
+
 
     /* 
     private fun isWithinCancellationDeadline(departureTime: String, deadlineHours: Int): Boolean {
@@ -131,7 +177,9 @@ class ReservationService(
         weatherCondition = r.weatherCondition,
         status = r.status,
         amountPaid = r.amountPaid,
-        createdAt = r.createdAt
+        createdAt = r.createdAt,
+        confirmationPin = r.confirmationPin,    
+        attended = r.attended
     )
 
 

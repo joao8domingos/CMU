@@ -15,5 +15,8 @@ data class User(
     val photoBase64: String? = null,   // foto guardada em base64
     val searchRadiusKm: Int = 5,
     val currency: String = "EUR",
-    val balance: Double = 0.0
+    val balance: Double = 0.0,
+    val trustScore: Double = 1.0,
+    val isShadowbanned: Boolean = false,
+    val isBlocked: Boolean = false
 )
