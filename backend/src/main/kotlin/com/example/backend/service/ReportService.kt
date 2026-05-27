@@ -100,9 +100,11 @@ class ReportService(
 
             // Se acabou de entrar em shadowban, invalida avaliações anteriores retroativamente
             if (!wasAlreadyShadowbanned && newTrustScore < 0.3) {
-                val ratings = ratingRepository.findByAuthorUserId(targetId)
-                ratings.forEach { it.countedInAverage = false }
-                ratingRepository.saveAll(ratings)
+
+                val updatedRatings = ratingRepository
+                    .findByAuthorUserId(targetId)
+                    .map { it.copy(countedInAverage = false) }
+                ratingRepository.saveAll(updatedRatings)
             }
 
             // Marca o lote como PROCESSED

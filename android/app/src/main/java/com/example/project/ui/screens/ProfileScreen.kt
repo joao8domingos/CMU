@@ -26,15 +26,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.project.ui.viewmodel.ProfileState
 import com.example.project.ui.viewmodel.ActionState
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
 import com.example.project.ui.components.ProfileContent
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.RadioButton
 import com.example.project.data.model.ReportReason
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +49,6 @@ fun ProfileScreen(
     val context = LocalContext.current
     val profileState by profileViewModel.profileState.collectAsState()
 
-
     val reportedReasons by profileViewModel.reportedReasons.collectAsState()
     val hasPendingWarning by profileViewModel.hasPendingWarning.collectAsState()
     val reportSuccess by profileViewModel.reportSuccess.collectAsState()
@@ -59,8 +56,6 @@ fun ProfileScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var selectedReason by remember { mutableStateOf<ReportReason?>(null) }
 
-
-    // ProfileScreen.kt — dentro do LaunchedEffect
     LaunchedEffect(userId) {
         profileViewModel.loadProfile(userId)
         if (!isOwnProfile && currentUserId != null) {
@@ -73,6 +68,58 @@ fun ProfileScreen(
 
     LaunchedEffect(reportSuccess) {
         if (reportSuccess) profileViewModel.resetReportSuccess()
+    }
+
+    // Diálogo de denúncia — overlay, fora do Scaffold
+    if (showReportDialog) {
+        AlertDialog(
+            onDismissRequest = { showReportDialog = false; selectedReason = null },
+            title = { Text("Reportar utilizador") },
+            text = {
+                Column {
+                    Text(
+                        "Seleciona a razão da denúncia:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    ReportReason.entries
+                        .filter { it.name !in reportedReasons }
+                        .forEach { reason ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedReason = reason }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = selectedReason == reason,
+                                    onClick = { selectedReason = reason }
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(reason.displayName)
+                            }
+                        }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        selectedReason?.let {
+                            profileViewModel.submitReport(currentUserId!!, userId, it.name)
+                        }
+                        showReportDialog = false
+                        selectedReason = null
+                    },
+                    enabled = selectedReason != null
+                ) { Text("Denunciar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReportDialog = false; selectedReason = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -107,131 +154,19 @@ fun ProfileScreen(
             }
 
             is ProfileState.Success -> {
-                    if (showReportDialog) {
-                        AlertDialog(
-                            onDismissRequest = { showReportDialog = false; selectedReason = null },
-                            title = { Text("Reportar utilizador") },
-                            text = {
-                                Column {
-                                    Text(
-                                        "Seleciona a razão da denúncia:",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(bottom = 8.dp)
-                                    )
-                                    ReportReason.entries
-                                        .filter { it.name !in reportedReasons }
-                                        .forEach { reason ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable { selectedReason = reason }
-                                                    .padding(vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                RadioButton(
-                                                    selected = selectedReason == reason,
-                                                    onClick = { selectedReason = reason }
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(reason.displayName)
-                                            }
-                                        }
-                                }
-                            },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        selectedReason?.let {
-                                            profileViewModel.submitReport(currentUserId!!, userId, it.name)
-                                        }
-                                        showReportDialog = false
-                                        selectedReason = null
-                                    },
-                                    enabled = selectedReason != null
-                                ) { Text("Denunciar") }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { showReportDialog = false; selectedReason = null }) {
-                                    Text("Cancelar")
-                                }
-                            }
-                        )
-                    }
-
-                    Column {
-                        if (isOwnProfile && hasPendingWarning) {
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .padding(top = paddingValues.calculateTopPadding()),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Warning,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "A tua conta recebeu algumas denúncias. Revê o teu comportamento na plataforma.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer
-                                    )
-                                }
-                            }
-                        }
-
-
-                        ProfileContent(
-                            profile = state.profile,
-                            isOwnProfile = isOwnProfile,
-                            currentUserId = currentUserId,
-                            context = context,
-                            paddingValues = paddingValues,
-                            viewModel = profileViewModel,
-                            onAddVehicleClick = onAddVehicleClick
-                        )
-
-
-                        if (!isOwnProfile && currentUserId != null) {
-                            val unreportedReasons = ReportReason.entries.filter { it.name !in reportedReasons }
-                            if (unreportedReasons.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedButton(
-                                    onClick = { showReportDialog = true },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp)
-                                        .padding(bottom = 16.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    ),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Flag,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Reportar utilizador")
-                                }
-                            }
-                        }
-                    }
-                }
-
-
+                ProfileContent(
+                    profile = state.profile,
+                    isOwnProfile = isOwnProfile,
+                    currentUserId = currentUserId,
+                    context = context,
+                    paddingValues = paddingValues,
+                    viewModel = profileViewModel,
+                    onAddVehicleClick = onAddVehicleClick,
+                    reportedReasons = reportedReasons,
+                    hasPendingWarning = hasPendingWarning,
+                    onReportClick = { showReportDialog = true }
+                )
+            }
         }
-
     }
-
 }

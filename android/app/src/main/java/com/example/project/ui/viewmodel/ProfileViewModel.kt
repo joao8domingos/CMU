@@ -119,9 +119,11 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                         VehicleEntity(
                             id = UUID.randomUUID().toString(),
                             userId = userId,
+                            brand = request.brand,
+                            model = request.model,
                             plate = request.plate,
                             capacity = request.capacity,
-                            photosBase64 = request.photosBase64?.firstOrNull(),
+                            photoBase64 = request.photoBase64,
                             isPendingSync = true,
                             clientCreatedAt = System.currentTimeMillis()
                         )

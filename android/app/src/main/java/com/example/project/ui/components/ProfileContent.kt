@@ -3,11 +3,14 @@ package com.example.project.ui.components
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.project.R
+import com.example.project.data.model.ReportReason
 import com.example.project.data.model.UserProfileResponse
 import com.example.project.ui.viewmodel.ProfileViewModel
 import com.example.project.utils.NetworkUtils
@@ -29,7 +33,10 @@ fun ProfileContent(
     currentUserId: String?,
     context: Context,
     paddingValues: PaddingValues,
-    viewModel: ProfileViewModel
+    viewModel: ProfileViewModel,
+    reportedReasons: Set<String> = emptySet(),
+    hasPendingWarning: Boolean = false,
+    onReportClick: () -> Unit = {}
 ) {
     val isWifi = remember { NetworkUtils.isOnWifi(context) }
     val canRate by viewModel.canRate.collectAsState()
@@ -47,6 +54,39 @@ fun ProfileContent(
             .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
+        // Aviso discreto de denúncias (só no próprio perfil)
+        if (isOwnProfile && hasPendingWarning) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "A tua conta recebeu algumas denúncias. Revê o teu comportamento na plataforma.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+        }
+
         // Foto e nome
         item {
             Spacer(modifier = Modifier.height(24.dp))
@@ -194,10 +234,37 @@ fun ProfileContent(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
+        // Botão de reportar (último item, apenas em perfis alheios)
+        val unreportedReasons = ReportReason.entries.filter { it.name !in reportedReasons }
+        if (!isOwnProfile && currentUserId != null && unreportedReasons.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onReportClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 8.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Flag,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Reportar utilizador")
+                }
+            }
+        }
+
         item { Spacer(modifier = Modifier.height(24.dp)) }
     }
 
-    // Fora do LazyColumn
+    // Fora do LazyColumn — diálogo de avaliação
     showRatingDialogRole?.let { role ->
         RatingDialog(
             onDismiss = { showRatingDialogRole = null },
