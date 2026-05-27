@@ -7,6 +7,8 @@ import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Path
 
+import com.example.project.data.local.dao.SettingsDao
+
 interface SettingsApi {
     @GET("/users/{id}/settings")
     suspend fun getSettings(@Path("id") userId: String): UserSettingsResponse

@@ -21,6 +21,9 @@ interface RideRequestDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRideRequest(request: RideRequestEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRideRequests(requests: List<RideRequestEntity>)
+
     @Update
     suspend fun updateRideRequest(request: RideRequestEntity)
 

@@ -1,21 +1,26 @@
 package com.example.project.ui.viewmodel
 
+import android.app.Application
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.project.data.model.*
 import com.example.project.data.remote.RetrofitClient
+import com.example.project.data.entity.VehicleEntity
+import com.example.project.data.local.AppDatabase
 import com.example.project.utils.NetworkUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.InputStream
+import java.util.UUID
 
-class ProfileViewModel : ViewModel() {
+class ProfileViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _profileState = MutableStateFlow<ProfileState>(ProfileState.Loading)
     val profileState: StateFlow<ProfileState> = _profileState.asStateFlow()
@@ -69,8 +74,24 @@ class ProfileViewModel : ViewModel() {
                 _actionState.value = ActionState.Success
                 loadProfile(userId)
             } catch (e: Exception) {
-                android.util.Log.e("ProfileViewModel", "Erro ao adicionar veículo: ${e.message}")
-                _actionState.value = ActionState.Error("Erro ao adicionar veículo")
+                // Offline fallback
+                try {
+                    val db = AppDatabase.getDatabase(getApplication())
+                    db.vehicleDao().insertVehicle(
+                        VehicleEntity(
+                            id = UUID.randomUUID().toString(),
+                            userId = userId,
+                            plate = request.plate,
+                            capacity = request.capacity,
+                            photosBase64 = request.photosBase64?.firstOrNull(),
+                            isPendingSync = true,
+                            clientCreatedAt = System.currentTimeMillis()
+                        )
+                    )
+                    _actionState.value = ActionState.Success
+                } catch (dbError: Exception) {
+                    _actionState.value = ActionState.Error("Erro ao adicionar veículo offline")
+                }
             }
         }
     }

@@ -1,7 +1,12 @@
 package com.example.project.ui.viewmodel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.project.data.entity.ReservationEntity
+import com.example.project.data.entity.RideRequestEntity
+import com.example.project.data.local.AppDatabase
 import com.example.project.data.model.ReservationResponse
 import com.example.project.data.model.RideResponse
 import com.example.project.data.remote.RetrofitClient
@@ -12,7 +17,40 @@ import kotlinx.coroutines.launch
 import com.example.project.data.remote.ReservationApi
 import com.example.project.data.model.RideRequestResponse
 
-class MyRidesViewModel : ViewModel() {
+class MyRidesViewModel(application: Application) : AndroidViewModel(application) {
+
+    // Funções de mapeamento para Cache
+    private fun ReservationEntity.toResponse() = ReservationResponse(
+        id = id, rideId = rideId, passengerId = passengerId, weatherCondition = weatherCondition,
+        status = status, amountPaid = amountPaid, createdAt = createdAt,
+        confirmationPin = confirmationPin, attended = attended
+    )
+
+    private fun ReservationResponse.toEntity() = ReservationEntity(
+        id = id, rideId = rideId, passengerId = passengerId, weatherCondition = weatherCondition,
+        status = status, amountPaid = amountPaid, createdAt = createdAt,
+        confirmationPin = confirmationPin, attended = attended
+    )
+
+    private fun RideRequestEntity.toResponse() = RideRequestResponse(
+        id = id, passengerId = passengerId, departureLat = departureLat, departureLng = departureLng,
+        departureAddress = departureAddress, departureRadiusKm = departureRadiusKm,
+        arrivalLat = arrivalLat, arrivalLng = arrivalLng, arrivalAddress = arrivalAddress,
+        arrivalRadiusKm = arrivalRadiusKm, departureDate = departureDate, departureTime = departureTime,
+        toleranceBeforeMin = toleranceBeforeMin, toleranceAfterMin = toleranceAfterMin,
+        recurrence = recurrence, maxCost = maxCost, weatherCondition = weatherCondition,
+        notes = notes, status = status, createdAt = clientCreatedAt.toString()
+    )
+
+    private fun RideRequestResponse.toEntity() = RideRequestEntity(
+        id = id, passengerId = passengerId, departureLat = departureLat, departureLng = departureLng,
+        departureAddress = departureAddress, departureRadiusKm = departureRadiusKm,
+        arrivalLat = arrivalLat, arrivalLng = arrivalLng, arrivalAddress = arrivalAddress,
+        arrivalRadiusKm = arrivalRadiusKm, departureDate = departureDate, departureTime = departureTime,
+        toleranceBeforeMin = toleranceBeforeMin, toleranceAfterMin = toleranceAfterMin,
+        recurrence = recurrence, maxCost = maxCost, weatherCondition = weatherCondition,
+        notes = notes, status = status, isPendingSync = false
+    )
 
     //Como Condutor
     private val _driverRides = MutableStateFlow<List<RideResponse>>(emptyList())
@@ -109,11 +147,27 @@ class MyRidesViewModel : ViewModel() {
             try {
                 val results = RetrofitClient.reservationApi.getReservationsByPassengerPaged(userId, passengerPage, pageSize)
                 if (results.size < pageSize) _passengerHasMore.value = false
-                _passengerReservations.value = _passengerReservations.value + results
+                
+                // Atualizar cache
+                try {
+                    AppDatabase.getDatabase(getApplication()).reservationDao().insertReservations(results.map { it.toEntity() })
+                } catch (e: Exception) {}
+
+                _passengerReservations.value = if (reset) results else _passengerReservations.value + results
                 passengerPage++
             } catch (e: Exception) {
-                android.util.Log.e("MyRidesViewModel", "Erro passageiro: ${e.message}")
-                _error_passanger.value = "Erro ao carregar reservas"
+                // Offline fallback
+                if (reset) {
+                    try {
+                        val cached = AppDatabase.getDatabase(getApplication()).reservationDao().getReservationsByPassenger(userId)
+                        _passengerReservations.value = cached.map { it.toResponse() }
+                        _passengerHasMore.value = false
+                    } catch (dbError: Exception) {
+                        _error_passanger.value = "Erro ao carregar reservas offline"
+                    }
+                } else {
+                    _error_passanger.value = "Modo offline: impossível carregar mais reservas"
+                }
             } finally {
                 _passengerLoading.value = false
             }
@@ -133,13 +187,28 @@ class MyRidesViewModel : ViewModel() {
             _requestLoading.value = true
             try {
                 val results = RetrofitClient.rideRequestApi.getByPassengerPaged(userId, requestPage, pageSize)
-                if (results.size < pageSize)
-                    _requestHasMore.value = false
-                _requestsRides.value = _requestsRides.value + results
+                if (results.size < pageSize) _requestHasMore.value = false
+
+                // Atualizar cache
+                try {
+                    AppDatabase.getDatabase(getApplication()).rideRequestDao().insertRideRequests(results.map { it.toEntity() })
+                } catch (e: Exception) {}
+
+                _requestsRides.value = if (reset) results else _requestsRides.value + results
                 requestPage++
             } catch (e: Exception) {
-                android.util.Log.e("MyRidesViewModel", "Erro condutor: ${e.message}")
-                _error_request.value = "Erro ao carregar viagens"
+                // Offline fallback
+                if (reset) {
+                    try {
+                        val cached = AppDatabase.getDatabase(getApplication()).rideRequestDao().getRideRequestsByPassenger(userId)
+                        _requestsRides.value = cached.map { it.toResponse() }
+                        _requestHasMore.value = false
+                    } catch (dbError: Exception) {
+                        _error_request.value = "Erro ao carregar pedidos offline"
+                    }
+                } else {
+                    _error_request.value = "Modo offline: impossível carregar mais pedidos"
+                }
             } finally {
                 _requestLoading.value = false
             }

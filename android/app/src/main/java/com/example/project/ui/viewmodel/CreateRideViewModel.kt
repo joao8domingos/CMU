@@ -1,19 +1,24 @@
 package com.example.project.ui.viewmodel
 
+import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.project.data.model.CreateRideRequest
 import com.example.project.data.model.FavoriteLocationResponse
 import com.example.project.data.model.UserSession
 import com.example.project.data.remote.RetrofitClient
+import com.example.project.data.entity.RideEntity
+import com.example.project.data.local.AppDatabase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.InputStream
+import java.util.UUID
 
 enum class Recurrence(val label: String, val value: String) {
     NONE("Sem recorrência", "NONE"),
@@ -48,7 +53,7 @@ data class CreateRideState(
     val isSuccess: Boolean = false
 )
 
-class CreateRideViewModel : ViewModel() {
+class CreateRideViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(CreateRideState())
     val state: StateFlow<CreateRideState> = _state.asStateFlow()
@@ -235,10 +240,39 @@ class CreateRideViewModel : ViewModel() {
                 )
                 _state.value = _state.value.copy(isLoading = false, isSuccess = true)
             } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    errorMessage = "Erro ao criar viagem. Verifica a ligação."
-                )
+                // Modo Offline: Falhou a chamada à API, guardar localmente com isPendingSync = true
+                try {
+                    val rideEntity = RideEntity(
+                        id = UUID.randomUUID().toString(),
+                        driverUserId = userId,
+                        departureLat = s.departureLat,
+                        departureLng = s.departureLng,
+                        departureAddress = s.departureAddress,
+                        arrivalLat = s.arrivalLat,
+                        arrivalLng = s.arrivalLng,
+                        arrivalAddress = s.arrivalAddress,
+                        departureTime = "${s.departureDate} ${s.departureTime}",
+                        estimatedArrivalTime = "${s.arrivalDate} ${s.estimatedArrivalTime}",
+                        cost = costDouble,
+                        capacity = capacityInt,
+                        cancellationDeadlineHours = s.cancellationDeadlineHours.toInt(),
+                        recurrence = s.recurrence.value,
+                        vehiclePlate = s.vehiclePlate,
+                        departurePhotoBase64 = s.departurePhotoBase64,
+                        arrivalPhotoBase64 = s.arrivalPhotoBase64,
+                        notes = s.notes.ifBlank { null },
+                        isFavoriteDeparture = s.isFavoriteDeparture,
+                        isPendingSync = true,
+                        clientCreatedAt = System.currentTimeMillis()
+                    )
+                    AppDatabase.getDatabase(getApplication()).rideDao().insertRide(rideEntity)
+                    _state.value = _state.value.copy(isLoading = false, isSuccess = true) // Sucesso na criação offline
+                } catch (dbError: Exception) {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        errorMessage = "Erro ao guardar viagem offline."
+                    )
+                }
             }
         }
     }

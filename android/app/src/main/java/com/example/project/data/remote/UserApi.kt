@@ -14,7 +14,10 @@ interface UserApi {
     suspend fun updatePhoto(@Path("id") id: String, @Body request: PhotoRequest)
 
     @POST("/users/{userId}/vehicles")
-    suspend fun addVehicle(@Path("userId") userId: String, @Body request: AddVehicleRequest): VehicleDto
+    suspend fun addVehicle(
+        @Path("userId") userId: String,
+        @Body request: AddVehicleRequest
+    ): VehicleDto
 
     @DELETE("/users/{userId}/vehicles/{vehicleId}")
     suspend fun removeVehicle(@Path("userId") userId: String, @Path("vehicleId") vehicleId: String)

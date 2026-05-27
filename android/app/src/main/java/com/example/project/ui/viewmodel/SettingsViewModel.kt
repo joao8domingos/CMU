@@ -1,10 +1,14 @@
 package com.example.project.ui.viewmodel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.project.data.model.UserSession
 import com.example.project.data.model.UserSettingsRequest
 import com.example.project.data.remote.RetrofitClient
+import com.example.project.data.entity.SettingsEntity
+import com.example.project.data.local.AppDatabase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +27,7 @@ data class SettingsState(
     val errorMessage: String? = null
 )
 
-class SettingsViewModel : ViewModel() {
+class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = _state.asStateFlow()
@@ -37,18 +41,38 @@ class SettingsViewModel : ViewModel() {
 
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
+            val db = AppDatabase.getDatabase(getApplication())
+            val dao = db.settingsDao()
+            
+            // 1. Tentar ler localmente primeiro
+            try {
+                val localSettings = dao.getSettingsByUser(userId)
+                if (localSettings != null) {
+                    _state.value = SettingsState(
+                        defaultSearchRadiusKm = localSettings.searchRadiusKm,
+                        currency = Currency.valueOf(localSettings.currency)
+                    )
+                }
+            } catch (e: Exception) {}
+
+            // 2. Tentar atualizar via Retrofit
             try {
                 val response = RetrofitClient.settingsApi.getSettings(userId)
                 _state.value = SettingsState(
                     defaultSearchRadiusKm = response.searchRadiusKm,
-
                     currency = Currency.valueOf(response.currency)
                 )
-            } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    errorMessage = "Erro ao carregar definições"
+                // Atualiza a cache local
+                dao.insertSettings(
+                    SettingsEntity(
+                        userId = userId,
+                        searchRadiusKm = response.searchRadiusKm,
+                        currency = response.currency,
+                        isPendingSync = false
+                    )
                 )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(isLoading = false) // Mantém a versão local
             }
         }
     }
@@ -57,6 +81,15 @@ class SettingsViewModel : ViewModel() {
         val userId = UserSession.userId ?: return
 
         viewModelScope.launch {
+            val db = AppDatabase.getDatabase(getApplication())
+            val dao = db.settingsDao()
+            val currentSettings = SettingsEntity(
+                userId = userId,
+                searchRadiusKm = _state.value.defaultSearchRadiusKm,
+                currency = _state.value.currency.name,
+                isPendingSync = false
+            )
+
             try {
                 RetrofitClient.settingsApi.updateSettings(
                     userId,
@@ -65,8 +98,15 @@ class SettingsViewModel : ViewModel() {
                         currency = _state.value.currency.name
                     )
                 )
+                dao.insertSettings(currentSettings)
             } catch (e: Exception) {
-                _state.value = _state.value.copy(errorMessage = "Erro ao guardar definições")
+                // Modo offline: guardar local com isPendingSync
+                try {
+                    dao.insertSettings(currentSettings.copy(
+                        isPendingSync = true, 
+                        clientUpdatedAt = System.currentTimeMillis()
+                    ))
+                } catch (dbError: Exception) {}
             }
         }
     }

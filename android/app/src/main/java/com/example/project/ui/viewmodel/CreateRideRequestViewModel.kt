@@ -1,15 +1,20 @@
 package com.example.project.ui.viewmodel
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.project.data.model.CreateRideRequestRequest
 import com.example.project.data.model.FavoriteLocationResponse
 import com.example.project.data.model.UserSession
 import com.example.project.data.remote.RetrofitClient
+import com.example.project.data.entity.RideRequestEntity
+import com.example.project.data.local.AppDatabase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 enum class RequestWeatherCondition(val label: String, val value: String) {
     NONE("Sem condição meteorológica", "NONE"),
@@ -45,7 +50,7 @@ data class CreateRideRequestState(
     val isSuccess: Boolean = false
 )
 
-class CreateRideRequestViewModel : ViewModel() {
+class CreateRideRequestViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(CreateRideRequestState())
     val state: StateFlow<CreateRideRequestState> = _state.asStateFlow()
@@ -128,10 +133,38 @@ class CreateRideRequestViewModel : ViewModel() {
                 )
                 _state.value = _state.value.copy(isLoading = false, isSuccess = true)
             } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    errorMessage = "Erro ao criar pedido. Verifica a ligação."
-                )
+                try {
+                    val entity = RideRequestEntity(
+                        id = UUID.randomUUID().toString(),
+                        passengerId = userId,
+                        departureLat = s.departureLat,
+                        departureLng = s.departureLng,
+                        departureAddress = s.departureAddress,
+                        departureRadiusKm = s.departureRadiusKm,
+                        arrivalLat = s.arrivalLat,
+                        arrivalLng = s.arrivalLng,
+                        arrivalAddress = s.arrivalAddress,
+                        arrivalRadiusKm = s.arrivalRadiusKm,
+                        departureDate = s.departureDate,
+                        departureTime = s.departureTime,
+                        toleranceBeforeMin = s.toleranceBeforeMin,
+                        toleranceAfterMin = s.toleranceAfterMin,
+                        recurrence = s.recurrence.value,
+                        maxCost = maxCostDouble,
+                        weatherCondition = s.weatherCondition.value,
+                        notes = s.notes.ifBlank { null },
+                        status = "ACTIVE",
+                        isPendingSync = true,
+                        clientCreatedAt = System.currentTimeMillis()
+                    )
+                    AppDatabase.getDatabase(getApplication()).rideRequestDao().insertRideRequest(entity)
+                    _state.value = _state.value.copy(isLoading = false, isSuccess = true) // Sucesso offline
+                } catch (dbError: Exception) {
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        errorMessage = "Erro ao guardar pedido offline."
+                    )
+                }
             }
         }
     }
