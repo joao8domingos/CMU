@@ -22,4 +22,6 @@ object RetrofitClient {
     val reservationApi: ReservationApi = retrofit.create(ReservationApi::class.java)
     val weatherApi: WeatherApi = weatherRetrofit.create(WeatherApi::class.java)
     val rideRequestApi: RideRequestApi = retrofit.create(RideRequestApi::class.java)
+
+    val reportApi: ReportApi by lazy { retrofit.create(ReportApi::class.java) }
 }

@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.InputStream
 import java.util.UUID
+import com.example.project.data.model.CreateReportRequest
+import com.example.project.data.model.ReportReason
 
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -30,6 +32,42 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     private val _canRate = MutableStateFlow(CanRateResponse(false, false))
     val canRate: StateFlow<CanRateResponse> = _canRate.asStateFlow()
+
+    //Report states
+    private val _reportedReasons = MutableStateFlow<Set<String>>(emptySet())
+    val reportedReasons: StateFlow<Set<String>> = _reportedReasons.asStateFlow()
+
+    private val _hasPendingWarning = MutableStateFlow(false)
+    val hasPendingWarning: StateFlow<Boolean> = _hasPendingWarning.asStateFlow()
+
+    private val _reportSuccess = MutableStateFlow(false)
+    val reportSuccess: StateFlow<Boolean> = _reportSuccess.asStateFlow()
+
+
+    fun loadReportStatus(requesterId: String, targetId: String) {
+        viewModelScope.launch {
+            try {
+                val status = RetrofitClient.reportApi.getReportStatus(requesterId, targetId)
+                _reportedReasons.value = status.reportedReasons.toSet()
+                _hasPendingWarning.value = status.hasPendingWarning
+            } catch (_: Exception) { /* silent */ }
+        }
+    }
+
+    fun submitReport(reporterId: String, targetId: String, reason: String) {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.reportApi.createReport(
+                    CreateReportRequest(reporterId, targetId, reason)
+                )
+                _reportedReasons.value = _reportedReasons.value + reason
+                _reportSuccess.value = true
+            } catch (_: Exception) { /* silent */ }
+        }
+    }
+
+    fun resetReportSuccess() { _reportSuccess.value = false }
+
 
     fun loadProfile(userId: String) {
         viewModelScope.launch {
