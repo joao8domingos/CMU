@@ -75,4 +75,11 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
     implementation("androidx.work:work-runtime-ktx:2.9.0")
+    
+    // Room Database
+    val roomVersion = "2.6.1"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    // Note: KSP is required for Room compiler in AGP 9.1+ with built-in Kotlin
+    ksp("androidx.room:room-compiler:$roomVersion")
 }

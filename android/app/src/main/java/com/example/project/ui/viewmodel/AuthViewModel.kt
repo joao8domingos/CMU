@@ -26,6 +26,34 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
+    init {
+        val sharedPrefs = getApplication<Application>().getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+        val savedUserId = sharedPrefs.getString("user_id", null)
+        if (savedUserId != null) {
+            currentUserId = savedUserId
+            UserSession.userId = savedUserId
+        }
+    }
+
+    fun isLoggedIn(): Boolean {
+        return currentUserId != null
+    }
+
+    fun logout() {
+        currentUserId = null
+        currentUserName = null
+        UserSession.userId = null
+        UserSession.userName = null
+        
+        getApplication<Application>()
+            .getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .apply()
+            
+        _authState.value = AuthState.Idle
+    }
+
     fun login(username: String, password: String) {
         viewModelScope.launch {
             _authState.value = AuthState.Loading

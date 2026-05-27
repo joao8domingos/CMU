@@ -63,9 +63,15 @@ fun AppNavigation() {
     val usersViewModel: UsersViewModel = viewModel()
     val myRidesViewModel: MyRidesViewModel = viewModel()
 
+    val startDestination = if (authViewModel.isLoggedIn()) {
+        Screen.Main.route
+    } else {
+        Screen.Login.route
+    }
+
     NavHost(
         navController = navController,
-        startDestination = Screen.Login.route
+        startDestination = startDestination
     ) {
 
         composable(Screen.Login.route) {
@@ -134,8 +140,9 @@ fun AppNavigation() {
                 currentUserId = authViewModel.currentUserId,
                 onBackClick = { navController.popBackStack() },
                 onLogOutClick = {
+                    authViewModel.logout()
                     navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Main.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 },
                 onSettingsClick = { navController.navigate(Screen.Settings.route) },
@@ -192,8 +199,9 @@ fun AppNavigation() {
                 currentUserId = authViewModel.currentUserId,
                 onBackClick = { navController.popBackStack() },
                 onLogOutClick = {
+                    authViewModel.logout()
                     navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Main.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 },
                 onSettingsClick = { navController.navigate(Screen.Settings.route) },
