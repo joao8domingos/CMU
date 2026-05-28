@@ -14,10 +14,12 @@ import com.example.backend.dto.BalanceResponse
 class UserController(private val userService: UserService) {
 
     @GetMapping("/{id}")
-    fun getProfile(@PathVariable id: String): ResponseEntity<*> {
-        val profile = userService.getUserProfile(id)
+    fun getProfile(
+        @PathVariable id: String,
+        @RequestParam(required = false) requesterId: String?
+    ): ResponseEntity<*> {
+        val profile = userService.getUserProfile(id, requesterId)
             ?: return ResponseEntity.notFound().build<Any>()
-
         return ResponseEntity.ok(profile)
     }
 

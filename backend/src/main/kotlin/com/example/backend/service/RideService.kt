@@ -112,7 +112,8 @@ class RideService(private val rideRepository: RideRepository, private val reserv
             true
         }
 
-        return filtered.drop(page * size).take(size).map { toResponse(it) }
+        //return filtered.drop(page * size).take(size).map { toResponse(it) }
+        return filtered.drop(page * size).take(size).map { toPublicResponse(it) }
     }
 
     fun getRidesByDriverPaged(driverUserId: String, page: Int, size: Int): List<RideResponse> {
@@ -219,5 +220,36 @@ class RideService(private val rideRepository: RideRepository, private val reserv
         rideRepository.save(ride.copy(status = "CANCELLED"))
     }
 
-    
+    // um user nao pode saber a localização exata de uma viagem se não for o condutor e se nao a tiver comprado, mas pode saber se a viagem tem partida ou chegada perto de uma localização de interesse (ex: casa, trabalho) - raio de 1 km é suficiente para isso, e ainda preserva a privacidade do condutor
+    private fun toPublicResponse(ride: Ride): RideResponse {
+        val photos: List<String> = try {
+            mapper.readValue(ride.vehiclePhotosJson)
+        } catch (e: Exception) { emptyList() }
+
+        val activeCount = reservationRepository.countByRideIdAndStatus(ride.id ?: "", "ACTIVE").toInt()
+
+        return RideResponse(
+            id = ride.id ?: "",
+            driverUserId = ride.driverUserId,
+            departureLat = Math.round(ride.departureLat * 100.0) / 100.0,   // ← ~1km precisão
+            departureLng = Math.round(ride.departureLng * 100.0) / 100.0,
+            departureAddress = ride.departureAddress,
+            arrivalLat = Math.round(ride.arrivalLat * 100.0) / 100.0,
+            arrivalLng = Math.round(ride.arrivalLng * 100.0) / 100.0,
+            arrivalAddress = ride.arrivalAddress,
+            departureTime = ride.departureTime,
+            estimatedArrivalTime = ride.estimatedArrivalTime,
+            cost = ride.cost,
+            capacity = ride.capacity,
+            availableSeats = (ride.capacity - activeCount).coerceAtLeast(0),
+            cancellationDeadlineHours = ride.cancellationDeadlineHours,
+            recurrence = ride.recurrence,
+            vehiclePlate = ride.vehiclePlate,
+            vehiclePhotosBase64 = photos,
+            departurePhotoBase64 = ride.departurePhotoBase64,
+            arrivalPhotoBase64 = ride.arrivalPhotoBase64,
+            notes = ride.notes,
+            isFavoriteDeparture = ride.isFavoriteDeparture
+        )
+    }
 }

@@ -57,7 +57,7 @@ class AttendanceCheckService(
 
             // Marca SEMPRE como processado para não reprocessar na próxima execução
             unprocessed.forEach { reservation ->
-                reservationRepository.save(reservation.copy(attended = false))
+                reservationRepository.save(reservation.copy(attended = false, confirmationPin = ""))
             }
         }
     }

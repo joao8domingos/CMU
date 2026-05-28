@@ -82,6 +82,8 @@ class RatingService(
         return true
     }
 
+    
+
     /**
      * Calcula o novo trustScore do autor com base no desvio entre a sua avaliação
      * e a média atual do alvo.

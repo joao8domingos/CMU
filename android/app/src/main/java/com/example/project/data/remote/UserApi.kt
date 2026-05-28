@@ -5,7 +5,10 @@ import retrofit2.http.*
 
 interface UserApi {
     @GET("/users/{id}")
-    suspend fun getProfile(@Path("id") id: String): UserProfileResponse
+    suspend fun getProfile(
+        @Path("id") id: String,
+        @Query("requesterId") requesterId: String? = null
+    ): UserProfileResponse
 
     @PUT("/users/{id}")
     suspend fun updateProfile(@Path("id") id: String, @Body request: UpdateUserRequest)

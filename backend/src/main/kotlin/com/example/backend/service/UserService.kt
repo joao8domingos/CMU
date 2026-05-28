@@ -26,12 +26,14 @@ class UserService(
 
         val average = if (countedRatings.isEmpty()) 0f
             else countedRatings.sumOf { it.stars }.toFloat() / countedRatings.size
+
+        val isOwnProfile = requesterId != null && requesterId == userId
     
         return UserProfileResponse(
             id = user.id,
             name = user.name,
             username = user.username,
-            email = user.email,
+            email = if (isOwnProfile) user.email else maskEmail(user.email),
             photoBase64 = user.photoBase64,
             averageRating = average,
             totalRatings = countedRatings.size,
@@ -46,6 +48,13 @@ class UserService(
             },
             balance = user.balance
         )
+    }
+
+    private fun maskEmail(email: String): String {
+        val atIndex = email.indexOf('@')
+        if (atIndex <= 1) return "***@***"
+        return "${email[0]}***${email.substring(atIndex)}"
+        // ex: "miguel@gmail.com" → "m***@gmail.com"
     }
 
     private fun toRatingMap(list: List<Rating>): Map<Int, Int> =

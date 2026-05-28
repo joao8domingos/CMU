@@ -145,7 +145,8 @@ class ReservationService(
 
         if (reservation.confirmationPin != pin) return false  // PIN errado
 
-        reservationRepository.save(reservation.copy(attended = true))
+        //reservationRepository.save(reservation.copy(attended = true))
+        reservationRepository.save(reservation.copy(attended = true, confirmationPin = ""))  // ← limpa PIN
         return true
     }
 
