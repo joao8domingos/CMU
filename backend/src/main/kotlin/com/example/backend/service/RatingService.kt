@@ -42,10 +42,10 @@ class RatingService(
         // Se o autor acabou de entrar em shadowban, invalida todas as avaliações anteriores dele
         if (!wasAlreadyShadowbanned && isNowShadowbanned) {
             val previousRatings = ratingRepository.findByAuthorUserId(request.authorUserId)
-            previousRatings.forEach { rating ->
-                if (rating.countedInAverage) {
-                    ratingRepository.save(rating.copy(countedInAverage = false))
-                }
+            val toInvalidate = previousRatings.filter { it.countedInAverage }
+                .map { it.copy(countedInAverage = false) }
+            if (toInvalidate.isNotEmpty()) {
+                ratingRepository.saveAll(toInvalidate)
             }
         }
 

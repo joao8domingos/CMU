@@ -68,12 +68,21 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     fun resetReportSuccess() { _reportSuccess.value = false }
 
+    private var currentProfileUserId: String? = null
 
     fun loadProfile(userId: String) {
+        // Só reinicia o estado se for um perfil diferente do atual
+        if (userId != currentProfileUserId) {
+            _reportedReasons.value = emptySet()
+            _hasPendingWarning.value = false
+            _canRate.value = CanRateResponse(false, false)
+            currentProfileUserId = userId
+        }
+
         viewModelScope.launch {
             _profileState.value = ProfileState.Loading
             try {
-                val profile = RetrofitClient.userApi.getProfile(userId)
+                val profile = RetrofitClient.userApi.getProfile(userId, UserSession.userId)
                 _profileState.value = ProfileState.Success(profile)
             } catch (e: Exception) {
                 android.util.Log.e("ProfileViewModel", "Erro: ${e.message}")
