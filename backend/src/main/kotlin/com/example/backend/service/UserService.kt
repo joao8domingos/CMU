@@ -13,7 +13,7 @@ class UserService(
     private val ratingRepository: RatingRepository,
     private val vehicleRepository: VehicleRepository
 ) {
-    fun getUserProfile(userId: String): UserProfileResponse? {
+    fun getUserProfile(userId: String, requesterId: String? = null): UserProfileResponse? {
         val user = userRepository.findById(userId).orElse(null) ?: return null
         val allRatings = ratingRepository.findByTargetUserId(userId)
         val vehicles = vehicleRepository.findByUserId(userId)
