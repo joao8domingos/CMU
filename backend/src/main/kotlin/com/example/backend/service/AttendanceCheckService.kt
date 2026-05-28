@@ -44,19 +44,18 @@ class AttendanceCheckService(
 
             when {
                 rate == 0.0 -> {
-                    // Ninguém foi confirmado → condutor é responsável
                     penalizeUser(ride.driverUserId, -0.15)
+                    // passageiros não são penalizados — culpa é do condutor
                 }
                 rate < 1.0 -> {
-                    // Alguns não foram confirmados → esses passageiros não apareceram
                     unprocessed.forEach { reservation ->
                         penalizeUser(reservation.passengerId, -0.10)
                     }
                 }
-                // rate == 1.0 → todos confirmados, ninguém é penalizado
+                // rate == 1.0 → ninguém penalizado
             }
 
-            // Marca os não processados como attended = false
+            // Marca SEMPRE como processado para não reprocessar na próxima execução
             unprocessed.forEach { reservation ->
                 reservationRepository.save(reservation.copy(attended = false))
             }

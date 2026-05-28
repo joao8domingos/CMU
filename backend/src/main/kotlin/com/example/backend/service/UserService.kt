@@ -67,7 +67,7 @@ class UserService(
 
     fun searchUsers(query: String, page: Int, size: Int): List<UserSearchResult> {
         val allResults = userRepository.findByNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query, query)
-        .filter { !it.isBlocked }        
+        .filter { !it.isBlocked && !it.isShadowbanned}        
         // paginação manual
         val fromIndex = page * size
 

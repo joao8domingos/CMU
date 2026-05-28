@@ -44,6 +44,7 @@ class RideDetailViewModel : ViewModel() {
 
     fun loadRide(rideId: String) {
         val userId = com.example.project.data.model.UserSession.userId ?: return
+        loadCount = 0
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
             try {

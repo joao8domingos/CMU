@@ -83,6 +83,9 @@ class RideService(private val rideRepository: RideRepository, private val reserv
 
             if (ride.status != "ACTIVE") return@filter false
 
+            val driver = userRepository.findById(ride.driverUserId).orElse(null)
+            if (driver?.isShadowbanned == true) return@filter false
+
             // Raio de partida
             if (haversineKm(departureLat, departureLng, ride.departureLat, ride.departureLng) > departureRadiusKm)
                 return@filter false
@@ -206,7 +209,8 @@ class RideService(private val rideRepository: RideRepository, private val reserv
             // Desconta ao condutor o que recebeu
             val driver = userRepository.findById(driverUserId).orElse(null)
             if (driver != null) {
-                userRepository.save(driver.copy(balance = driver.balance - reservation.amountPaid))
+                //userRepository.save(driver.copy(balance = driver.balance - reservation.amountPaid))
+                userRepository.save(driver.copy(balance = maxOf(0.0, driver.balance - reservation.amountPaid)))
             }
             reservationRepository.save(reservation.copy(status = "CANCELLED"))
         }
