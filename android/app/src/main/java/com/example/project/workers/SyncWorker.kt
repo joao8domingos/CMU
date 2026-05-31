@@ -51,7 +51,7 @@ class SyncWorker(
                     cancellationDeadlineHours = ride.cancellationDeadlineHours,
                     recurrence = ride.recurrence,
                     vehiclePlate = ride.vehiclePlate,
-                    vehiclePhotosBase64 = ride.vehiclePhotosBase64,
+                    vehiclePhotosBase64 = emptyList(),
                     departurePhotoBase64 = ride.departurePhotoBase64,
                     arrivalPhotoBase64 = ride.arrivalPhotoBase64,
                     notes = ride.notes,

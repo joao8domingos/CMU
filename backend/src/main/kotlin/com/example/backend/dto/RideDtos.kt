@@ -48,7 +48,8 @@ data class RideResponse(
     val isFavoriteDeparture: Boolean,
     val availableSeats: Int = 0,
     val status: String,
-    val version: Int
+    val version: Int,
+    val passengers: List<String> = emptyList()
 )
 
 data class FavoriteLocationResponse(

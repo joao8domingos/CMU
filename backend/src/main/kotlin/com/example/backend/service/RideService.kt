@@ -204,7 +204,8 @@ class RideService(private val rideRepository: RideRepository, private val reserv
     
         // Reembolsa todos os passageiros com reserva ativa
         val activeReservations = reservationRepository.findByRideIdAndStatus(rideId, "ACTIVE")
-
+        
+        /*
         activeReservations.forEach { reservation ->
             val passenger = userRepository.findById(reservation.passengerId).orElse(null)
             if (passenger != null) {
@@ -217,6 +218,23 @@ class RideService(private val rideRepository: RideRepository, private val reserv
                 userRepository.save(driver.copy(balance = maxOf(0.0, driver.balance - reservation.amountPaid)))
             }
             reservationRepository.save(reservation.copy(status = "CANCELLED"))
+        }
+        */
+
+
+        val totalToRefund = activeReservations.sumOf { it.amountPaid }
+
+        activeReservations.forEach { reservation ->
+            val passenger = userRepository.findById(reservation.passengerId).orElse(null)
+            if (passenger != null) {
+                userRepository.save(passenger.copy(balance = passenger.balance + reservation.amountPaid))
+            }
+            reservationRepository.save(reservation.copy(status = "CANCELLED"))
+        }
+
+        val driver = userRepository.findById(driverUserId).orElse(null)
+        if (driver != null) {
+            userRepository.save(driver.copy(balance = maxOf(0.0, driver.balance - totalToRefund)))
         }
     
         // Marca a viagem como cancelada

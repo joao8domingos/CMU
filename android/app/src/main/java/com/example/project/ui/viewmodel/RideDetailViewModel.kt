@@ -45,7 +45,9 @@ class RideDetailViewModel : ViewModel() {
 
     fun loadRide(rideId: String) {
         val userId = com.example.project.data.model.UserSession.userId ?: return
-        loadCount = 0
+        //loadCount = 0
+        loadCount.set(0)
+
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
             try {
@@ -170,13 +172,14 @@ class RideDetailViewModel : ViewModel() {
         )
     }
 
-    private var loadCount = 0
+    private val loadCount = java.util.concurrent.atomic.AtomicInteger(0)
     private fun checkLoadingComplete() {
-        loadCount++
-        if (loadCount >= 4) {
+        if (loadCount.incrementAndGet() >= 4) {
             _state.value = _state.value.copy(isLoading = false)
         }
     }
+
+
 
     fun setSelectedCondition(condition: WeatherCondition) {
         _state.value = _state.value.copy(selectedCondition = condition)
