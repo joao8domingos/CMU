@@ -21,6 +21,7 @@ data class RideEntity(
     val cancellationDeadlineHours: Int,
     val recurrence: String,
     val vehiclePlate: String,
+    val vehiclePhotosJson: String = "[]",
     val departurePhotoBase64: String? = null,
     val arrivalPhotoBase64: String? = null,
     val notes: String? = null,

@@ -15,6 +15,8 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.example.project.data.model.UserSession
 import com.example.project.data.model.SyncRidesRequest
+import com.example.project.data.model.AddVehicleRequest
+import com.example.project.data.model.UserSettingsRequest
 
 class SyncWorker(
     appContext: Context,
@@ -26,6 +28,8 @@ class SyncWorker(
         val db = AppDatabase.getDatabase(applicationContext)
         val rideDao = db.rideDao()
         val rideRequestDao = db.rideRequestDao()
+        val vehicleDao     = db.vehicleDao()
+        val settingsDao = db.settingsDao()
 
         // 1. Obter dados da DB local (Apenas os pendentes)
         val pendingRides = rideDao.getPendingSyncRides()
@@ -96,6 +100,43 @@ class SyncWorker(
                 hasFailures = true
             }
         }
+
+        val pendingVehicles = vehicleDao.getPendingSyncVehicles()
+        pendingVehicles.forEach { vehicle ->
+            try {
+                RetrofitClient.userApi.addVehicle(
+                    vehicle.userId,
+                    AddVehicleRequest(
+                        brand       = vehicle.brand,
+                        model       = vehicle.model,
+                        plate       = vehicle.plate,
+                        capacity    = vehicle.capacity,
+                        photoBase64 = vehicle.photoBase64
+                    )
+                )
+                vehicleDao.deleteVehicleById(vehicle.id)
+            } catch (e: Exception) {
+                hasFailures = true
+            }
+        }
+
+
+        val pendingSettings = settingsDao.getPendingSyncSettings()
+        pendingSettings.forEach { settings ->
+            try {
+                RetrofitClient.settingsApi.updateSettings(
+                    settings.userId,
+                    UserSettingsRequest(
+                        searchRadiusKm = settings.searchRadiusKm,
+                        currency       = settings.currency
+                    )
+                )
+                settingsDao.insertSettings(settings.copy(isPendingSync = false))
+            } catch (e: Exception) {
+                hasFailures = true
+            }
+        }
+
         if (!hasFailures && (pendingRides.isNotEmpty() || pendingRequests.isNotEmpty())) {
             showNotification("Sincronização Concluída", "Os teus pedidos offline foram sincronizados com sucesso!")
         } else if (hasFailures) {

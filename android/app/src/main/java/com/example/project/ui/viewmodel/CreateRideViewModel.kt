@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.InputStream
 import java.util.UUID
-
+import com.google.gson.Gson
 enum class Recurrence(val label: String, val value: String) {
     NONE("Sem recorrência", "NONE"),
     DAILY("Diária", "DAILY"),
@@ -258,6 +258,7 @@ class CreateRideViewModel(application: Application) : AndroidViewModel(applicati
                         cancellationDeadlineHours = s.cancellationDeadlineHours.toInt(),
                         recurrence = s.recurrence.value,
                         vehiclePlate = s.vehiclePlate,
+                        vehiclePhotosJson = Gson().toJson(s.vehiclePhotosBase64),
                         departurePhotoBase64 = s.departurePhotoBase64,
                         arrivalPhotoBase64 = s.arrivalPhotoBase64,
                         notes = s.notes.ifBlank { null },

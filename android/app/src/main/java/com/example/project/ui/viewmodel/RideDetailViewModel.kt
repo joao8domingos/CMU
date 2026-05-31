@@ -16,7 +16,6 @@ enum class WeatherCondition(val label: String, val value: String) {
     ONLY_IF_NO_RAIN("Só viajo se não chover", "ONLY_IF_NO_RAIN")
 }
 
-
 data class RideDetailState(
     val ride: RideResponse? = null,
     val driverProfile: UserProfileResponse? = null,
@@ -41,29 +40,31 @@ class RideDetailViewModel : ViewModel() {
     private val _state = MutableStateFlow(RideDetailState())
     val state: StateFlow<RideDetailState> = _state.asStateFlow()
 
-
+    private val loadCount = java.util.concurrent.atomic.AtomicInteger(0)
+    private val currentLoadSessionId = java.util.concurrent.atomic.AtomicInteger(0)
 
     fun loadRide(rideId: String) {
         val userId = com.example.project.data.model.UserSession.userId ?: return
-        //loadCount = 0
+        val sessionId = currentLoadSessionId.incrementAndGet()
         loadCount.set(0)
 
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
             try {
                 val ride = RetrofitClient.rideApi.getRideById(rideId)
+                if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(ride = ride)
 
-                // Carrega em paralelo: condutor, reserva, saldo, meteorologia
-                loadDriver(ride.driverUserId)
-                loadUserReservation(rideId, userId)
-                loadUserBalance(userId)
-                loadWeather(ride)
-                
+                loadDriver(ride.driverUserId, sessionId)
+                loadUserReservation(rideId, userId, sessionId)
+                loadUserBalance(userId, sessionId)
+                loadWeather(ride, sessionId)
+
                 if (ride.driverUserId == userId) {
                     loadPassengers(rideId, userId)
                 }
             } catch (e: Exception) {
+                if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(
                     isLoading = false,
                     errorMessage = "Erro ao carregar viagem"
@@ -72,13 +73,14 @@ class RideDetailViewModel : ViewModel() {
         }
     }
 
-    private fun loadDriver(driverId: String) {
+    private fun loadDriver(driverId: String, sessionId: Int) {
         viewModelScope.launch {
             try {
                 val driver = RetrofitClient.userApi.getProfile(driverId)
+                if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(driverProfile = driver)
             } catch (_: Exception) {}
-            checkLoadingComplete()
+            if (currentLoadSessionId.get() == sessionId) checkLoadingComplete(sessionId)
         }
     }
 
@@ -88,45 +90,43 @@ class RideDetailViewModel : ViewModel() {
                 val passengers = RetrofitClient.reservationApi.getActivePassengers(rideId, driverId)
                 _state.value = _state.value.copy(passengers = passengers)
             } catch (_: Exception) {}
-            // Não afeta o checkLoadingComplete base, carrega passivamente
         }
     }
 
-    private fun loadUserReservation(rideId: String, userId: String) {
+    private fun loadUserReservation(rideId: String, userId: String, sessionId: Int) {
         viewModelScope.launch {
             try {
                 val reservation = RetrofitClient.reservationApi.getUserReservation(rideId, userId)
+                if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(userReservation = reservation)
-                // Pré-selecciona a condição da reserva existente
                 val condition = WeatherCondition.entries.find { it.value == reservation.weatherCondition }
                     ?: WeatherCondition.NONE
                 _state.value = _state.value.copy(selectedCondition = condition)
             } catch (_: Exception) {
                 // 404 = sem reserva, ignorar
             }
-            checkLoadingComplete()
+            if (currentLoadSessionId.get() == sessionId) checkLoadingComplete(sessionId)
         }
     }
 
-    private fun loadUserBalance(userId: String) {
+    private fun loadUserBalance(userId: String, sessionId: Int) {
         viewModelScope.launch {
             try {
                 val response = RetrofitClient.userApi.getBalance(userId)
+                if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(userBalance = response.balance)
             } catch (_: Exception) {}
-            checkLoadingComplete()
+            if (currentLoadSessionId.get() == sessionId) checkLoadingComplete(sessionId)
         }
     }
 
-    private fun loadWeather(ride: RideResponse) {
+    private fun loadWeather(ride: RideResponse, sessionId: Int) {
         viewModelScope.launch {
             try {
                 val response = RetrofitClient.weatherApi.getForecast(
                     latitude = ride.departureLat,
                     longitude = ride.departureLng
                 )
-
-                // Converter "dd/MM/yyyy HH:mm" → "yyyy-MM-dd"
                 val targetDate = convertToIsoDate(ride.departureTime.substringBefore(" ").trim())
                 val idx = response.daily.time.indexOf(targetDate).takeIf { it >= 0 } ?: 0
 
@@ -139,8 +139,10 @@ class RideDetailViewModel : ViewModel() {
                 )
 
                 val rainCodes = setOf(51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99)
-                val isRaining = dayWeather.precipitationProbability > 50 || dayWeather.weatherCode in rainCodes
+                val isRaining = dayWeather.precipitationProbability > 50 ||
+                        dayWeather.weatherCode in rainCodes
 
+                if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(
                     weatherForecast = dayWeather,
                     isRaining = isRaining,
@@ -148,9 +150,17 @@ class RideDetailViewModel : ViewModel() {
                 )
                 checkWeatherConditionViolation()
             } catch (_: Exception) {
+                if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(weatherLoaded = true)
             }
-            checkLoadingComplete()
+            if (currentLoadSessionId.get() == sessionId) checkLoadingComplete(sessionId)
+        }
+    }
+
+    private fun checkLoadingComplete(sessionId: Int) {
+        if (currentLoadSessionId.get() != sessionId) return
+        if (loadCount.incrementAndGet() >= 4) {
+            _state.value = _state.value.copy(isLoading = false)
         }
     }
 
@@ -171,15 +181,6 @@ class RideDetailViewModel : ViewModel() {
             conditionViolationMessage = message
         )
     }
-
-    private val loadCount = java.util.concurrent.atomic.AtomicInteger(0)
-    private fun checkLoadingComplete() {
-        if (loadCount.incrementAndGet() >= 4) {
-            _state.value = _state.value.copy(isLoading = false)
-        }
-    }
-
-
 
     fun setSelectedCondition(condition: WeatherCondition) {
         _state.value = _state.value.copy(selectedCondition = condition)
@@ -229,10 +230,10 @@ class RideDetailViewModel : ViewModel() {
                     rideId = ride.id,
                     reservationId = reservation.id,
                     passengerId = userId,
-                    weatherCancellation = _state.value.conditionViolated  // ← cancelamento gratuito se clima violado
+                    weatherCancellation = _state.value.conditionViolated
                 )
-                // Recalcula saldo (pode ou não ter reembolso — o backend decide)
-                loadUserBalance(userId)
+                // Usa o sessionId atual para não interferir com uma navegação entretanto
+                loadUserBalance(userId, currentLoadSessionId.get())
                 _state.value = _state.value.copy(
                     isCancelling = false,
                     userReservation = null,
@@ -292,5 +293,4 @@ class RideDetailViewModel : ViewModel() {
         val p = ddmmyyyy.split("/")
         "${p[2]}-${p[1]}-${p[0]}"
     } catch (_: Exception) { "" }
-
 }

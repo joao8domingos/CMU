@@ -15,7 +15,7 @@ import com.example.project.ui.theme.ProjectTheme
 import com.example.project.workers.WeatherCheckWorker
 import com.example.project.workers.RideRequestMatchWorker
 import java.util.concurrent.TimeUnit
-
+import com.example.project.workers.SyncWorker
 class MainActivity : ComponentActivity() {
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermission()
         scheduleWeatherCheck()
         scheduleRideRequestMatch()
+        scheduleSyncWork()
         setContent {
             ProjectTheme {
                 AppNavigation()
@@ -72,6 +73,21 @@ class MainActivity : ComponentActivity() {
 
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "ride_request_match",
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
+    }
+
+    private fun scheduleSyncWork() {
+        val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "sync_worker",
             ExistingPeriodicWorkPolicy.KEEP,
             request
         )
