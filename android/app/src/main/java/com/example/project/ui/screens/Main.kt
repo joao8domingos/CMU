@@ -29,7 +29,8 @@ fun MainScreen(
     onSearchRideClick: () -> Unit,
     onMyRidesClick: () -> Unit,
     onUsersClick: () -> Unit,
-    onCreateRideRequestClick: () -> Unit
+    onCreateRideRequestClick: () -> Unit,
+    onPendingOperationsClick: () -> Unit
 ) {
 
     Scaffold(
@@ -144,6 +145,21 @@ fun MainScreen(
             MainMenuButton(
                 label = stringResource(R.string.main_users),
                 onClick = onUsersClick
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+            ) {
+                HorizontalDivider(modifier = Modifier.weight(2f))
+            }
+
+            MainMenuButton(
+                label = "Operações Pendentes",
+                onClick = onPendingOperationsClick
             )
         }
 

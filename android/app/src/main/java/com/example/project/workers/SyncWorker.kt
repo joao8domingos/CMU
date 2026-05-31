@@ -1,0 +1,139 @@
+package com.example.project.workers
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import com.example.project.data.local.AppDatabase
+import com.example.project.data.remote.RetrofitClient
+import com.example.project.data.model.CreateRideRequest
+import com.example.project.data.model.CreateRideRequestRequest
+
+class SyncWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        // Inicializa a BD
+        val db = AppDatabase.getDatabase(applicationContext)
+        val rideDao = db.rideDao()
+        val rideRequestDao = db.rideRequestDao()
+
+        // 1. Obter dados da DB local (Apenas os pendentes)
+        val pendingRides = rideDao.getPendingSyncRides()
+        val pendingRequests = rideRequestDao.getPendingSyncRideRequests()
+        
+        var hasFailures = false
+
+        // 2. Enviar Rides para a API
+        pendingRides.forEach { ride ->
+            try {
+                val req = CreateRideRequest(
+                    driverUserId = ride.driverUserId,
+                    departureLat = ride.departureLat,
+                    departureLng = ride.departureLng,
+                    departureAddress = ride.departureAddress,
+                    arrivalLat = ride.arrivalLat,
+                    arrivalLng = ride.arrivalLng,
+                    arrivalAddress = ride.arrivalAddress,
+                    departureTime = ride.departureTime,
+                    estimatedArrivalTime = ride.estimatedArrivalTime,
+                    cost = ride.cost,
+                    capacity = ride.capacity,
+                    cancellationDeadlineHours = ride.cancellationDeadlineHours,
+                    recurrence = ride.recurrence,
+                    vehiclePlate = ride.vehiclePlate,
+                    vehiclePhotosBase64 = ride.vehiclePhotosBase64,
+                    departurePhotoBase64 = ride.departurePhotoBase64,
+                    arrivalPhotoBase64 = ride.arrivalPhotoBase64,
+                    notes = ride.notes,
+                    isFavoriteDeparture = ride.isFavoriteDeparture
+                )
+                RetrofitClient.rideApi.createRide(req) 
+                // 3. Limpar DB local (apagamos ou marcamos como não pendente depois de sincronizado)
+                rideDao.deleteRideById(ride.id)
+            } catch (e: Exception) {
+                // Erro de rede/servidor para este item
+                hasFailures = true
+            }
+        }
+
+        // 2. Enviar Ride Requests para a API
+        pendingRequests.forEach { req ->
+            try {
+                val apiReq = CreateRideRequestRequest(
+                    passengerId = req.passengerId,
+                    departureLat = req.departureLat,
+                    departureLng = req.departureLng,
+                    departureAddress = req.departureAddress,
+                    departureRadiusKm = req.departureRadiusKm,
+                    arrivalLat = req.arrivalLat,
+                    arrivalLng = req.arrivalLng,
+                    arrivalAddress = req.arrivalAddress,
+                    arrivalRadiusKm = req.arrivalRadiusKm,
+                    departureDate = req.departureDate,
+                    departureTime = req.departureTime,
+                    toleranceBeforeMin = req.toleranceBeforeMin,
+                    toleranceAfterMin = req.toleranceAfterMin,
+                    recurrence = req.recurrence,
+                    maxCost = req.maxCost,
+                    weatherCondition = req.weatherCondition,
+                    notes = req.notes
+                )
+                RetrofitClient.rideRequestApi.createRequest(apiReq)
+                rideRequestDao.deleteRideRequestById(req.id)
+            } catch (e: Exception) {
+                hasFailures = true
+            }
+        }
+        if (!hasFailures && (pendingRides.isNotEmpty() || pendingRequests.isNotEmpty())) {
+            showNotification("Sincronização Concluída", "Os teus pedidos offline foram sincronizados com sucesso!")
+        } else if (hasFailures) {
+            showNotification("Sincronização Pendente", "Alguns pedidos offline falharam. Vamos tentar novamente mais tarde.")
+        }
+        
+        return if (hasFailures) Result.retry() else Result.success()
+    }
+
+    private fun showNotification(title: String, message: String) {
+        val channelId = "sync_channel"
+        val notificationManager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = android.app.NotificationChannel(
+                channelId,
+                "Sincronização Offline",
+                android.app.NotificationManager.IMPORTANCE_DEFAULT
+            )
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val notification = androidx.core.app.NotificationCompat.Builder(applicationContext, channelId)
+            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(1001, notification)
+    }
+
+    companion object {
+        fun enqueueWork(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+
+            val syncRequest = OneTimeWorkRequestBuilder<SyncWorker>()
+                .setConstraints(constraints)
+                .build()
+
+            WorkManager.getInstance(context).enqueue(syncRequest)
+        }
+    }
+}

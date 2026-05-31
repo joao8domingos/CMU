@@ -41,6 +41,7 @@ sealed class Screen(val route: String) {
     object Users : Screen("users")
     object AddVehicle : Screen("add/vehicle")
     object CreateRideRequest : Screen("create_ride_request")
+    object PendingOperations : Screen("pending_operations")
 
     object Profile : Screen("profile/{userId}/{isOwn}") {
         fun createRoute(userId: String, isOwn: Boolean) = "profile/$userId/$isOwn"
@@ -108,7 +109,8 @@ fun AppNavigation() {
                 onSearchRideClick = { navController.navigate(Screen.SearchRide.route) },
                 onMyRidesClick = { navController.navigate(Screen.SeeRide.route) },
                 onCreateRideRequestClick = { navController.navigate(Screen.CreateRideRequest.route) },
-                onUsersClick = { navController.navigate(Screen.Users.route) }
+                onUsersClick = { navController.navigate(Screen.Users.route) },
+                onPendingOperationsClick = { navController.navigate(Screen.PendingOperations.route) }
             )
         }
 
@@ -228,6 +230,12 @@ fun AppNavigation() {
             val rideId = backStackEntry.arguments?.getString("rideId") ?: ""
             RideAttendanceScreen(
                 rideId = rideId,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.PendingOperations.route) {
+            com.example.project.ui.screens.PendingOperationsScreen(
                 onBackClick = { navController.popBackStack() }
             )
         }

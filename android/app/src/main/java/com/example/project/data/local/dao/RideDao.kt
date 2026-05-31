@@ -18,6 +18,9 @@ interface RideDao {
     @Query("SELECT * FROM rides WHERE isPendingSync = 1")
     suspend fun getPendingSyncRides(): List<RideEntity>
 
+    @Query("SELECT * FROM rides WHERE isPendingSync = 1")
+    fun getPendingSyncRidesFlow(): kotlinx.coroutines.flow.Flow<List<RideEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRide(ride: RideEntity)
 
