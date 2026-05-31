@@ -59,8 +59,10 @@ class UserController(private val userService: UserService) {
         try { ResponseEntity.ok(BalanceResponse(userService.getBalance(id))) }
         catch (e: Exception) { ResponseEntity.notFound().build<Any>() }
 
+    /*     
     @GetMapping("/rides/{rideId}")
     fun getRidePassengers(@PathVariable rideId: String): ResponseEntity<*> =
         try { ResponseEntity.ok(userService.getRidePassengers(rideId)) }
         catch (e: Exception) { ResponseEntity.notFound().build<Any>() }
+    */
 }
