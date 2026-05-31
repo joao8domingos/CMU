@@ -79,4 +79,15 @@ class RideController(private val rideService: RideService) {
     ): ResponseEntity<List<RideResponse>> =
         ResponseEntity.ok(rideService.getRidesByDriverPaged(driverUserId, page, size))
 
+    @PostMapping("/sync/{userId}")
+    fun syncRides(
+        @PathVariable userId: String,
+        @RequestBody request: com.example.backend.dto.SyncRidesRequest
+    ): ResponseEntity<List<RideResponse>> {
+        return try {
+            ResponseEntity.ok(rideService.syncRides(userId, request.clientVersions))
+        } catch (e: Exception) {
+            ResponseEntity.badRequest().build()
+        }
+    }
 }

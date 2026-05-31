@@ -21,7 +21,8 @@ data class CreateRideRequestRequest(
     val recurrence: String = "NONE",
     val maxCost: Double? = null,
     val weatherCondition: String = "NONE",
-    val notes: String? = null
+    val notes: String? = null,
+    val clientCreatedAt: Long? = null
 )
 
 data class RideRequestResponse(

@@ -40,7 +40,7 @@ class RideRequestService(
                 weatherCondition = req.weatherCondition,
                 notes = req.notes,
                 status = "ACTIVE",
-                createdAt = SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date())
+                createdAt = req.clientCreatedAt?.let { SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date(it)) } ?: SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date())
             )
         )
         return toResponse(saved)

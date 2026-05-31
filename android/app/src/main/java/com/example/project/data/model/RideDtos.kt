@@ -20,7 +20,8 @@ data class CreateRideRequest(
     val departurePhotoBase64: String? = null,
     val arrivalPhotoBase64: String? = null,
     val notes: String? = null,
-    val isFavoriteDeparture: Boolean = false
+    val isFavoriteDeparture: Boolean = false,
+    val clientCreatedAt: Long? = null
 )
 
 data class RideResponse(
@@ -45,7 +46,13 @@ data class RideResponse(
     val notes: String?,
     @SerializedName("isFavoriteDeparture")
     val isFavoriteDeparture: Boolean,
-    val availableSeats: Int = 0
+    val availableSeats: Int = 0,
+    val status: String = "ACTIVE",
+    val version: Int = 1
+)
+
+data class SyncRidesRequest(
+    val clientVersions: Map<String, Int>
 )
 
 data class FavoriteLocationResponse(

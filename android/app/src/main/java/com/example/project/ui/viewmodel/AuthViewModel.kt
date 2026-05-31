@@ -51,6 +51,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             .clear()
             .apply()
             
+        getApplication<Application>()
+            .getSharedPreferences("sync_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .apply()
+            
         _authState.value = AuthState.Idle
     }
 

@@ -29,5 +29,7 @@ data class Ride(
     val arrivalPhotoBase64: String? = null,
     val notes: String? = null,
     val isFavoriteDeparture: Boolean = false,
-    val status: String = "ACTIVE"
+    val status: String = "ACTIVE",
+    val version: Int = 1,
+    val createdAt: String = ""
 )

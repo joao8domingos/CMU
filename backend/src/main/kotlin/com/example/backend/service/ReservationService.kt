@@ -61,6 +61,7 @@ class ReservationService(
                 confirmationPin = pin
             )
         )
+        rideRepository.save(ride.copy(version = ride.version + 1))
         return toResponse(reservation)
     }
 
@@ -87,6 +88,7 @@ class ReservationService(
             userRepository.save(driver.copy(balance = maxOf(0.0, driver.balance - reservation.amountPaid)))
         }
 
+        rideRepository.save(ride.copy(version = ride.version + 1))
         return toResponse(reservationRepository.save(reservation.copy(status = "CANCELLED")))
     }
 

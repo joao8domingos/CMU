@@ -23,6 +23,7 @@ data class RideDetailState(
     val weatherForecast: DayWeather? = null,
     val isRaining: Boolean = false,
     val weatherLoaded: Boolean = false,
+    val passengers: List<PassengerAttendanceDto>? = null,
     val userReservation: ReservationResponse? = null,
     val userBalance: Double = 0.0,
     val selectedCondition: WeatherCondition = WeatherCondition.NONE,
@@ -56,6 +57,10 @@ class RideDetailViewModel : ViewModel() {
                 loadUserReservation(rideId, userId)
                 loadUserBalance(userId)
                 loadWeather(ride)
+                
+                if (ride.driverUserId == userId) {
+                    loadPassengers(rideId, userId)
+                }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isLoading = false,
@@ -72,6 +77,16 @@ class RideDetailViewModel : ViewModel() {
                 _state.value = _state.value.copy(driverProfile = driver)
             } catch (_: Exception) {}
             checkLoadingComplete()
+        }
+    }
+
+    private fun loadPassengers(rideId: String, driverId: String) {
+        viewModelScope.launch {
+            try {
+                val passengers = RetrofitClient.reservationApi.getActivePassengers(rideId, driverId)
+                _state.value = _state.value.copy(passengers = passengers)
+            } catch (_: Exception) {}
+            // Não afeta o checkLoadingComplete base, carrega passivamente
         }
     }
 

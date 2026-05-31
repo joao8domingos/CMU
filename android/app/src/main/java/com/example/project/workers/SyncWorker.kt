@@ -11,6 +11,10 @@ import com.example.project.data.local.AppDatabase
 import com.example.project.data.remote.RetrofitClient
 import com.example.project.data.model.CreateRideRequest
 import com.example.project.data.model.CreateRideRequestRequest
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import com.example.project.data.model.UserSession
+import com.example.project.data.model.SyncRidesRequest
 
 class SyncWorker(
     appContext: Context,
@@ -51,7 +55,8 @@ class SyncWorker(
                     departurePhotoBase64 = ride.departurePhotoBase64,
                     arrivalPhotoBase64 = ride.arrivalPhotoBase64,
                     notes = ride.notes,
-                    isFavoriteDeparture = ride.isFavoriteDeparture
+                    isFavoriteDeparture = ride.isFavoriteDeparture,
+                    clientCreatedAt = ride.clientCreatedAt
                 )
                 RetrofitClient.rideApi.createRide(req) 
                 // 3. Limpar DB local (apagamos ou marcamos como não pendente depois de sincronizado)
@@ -82,7 +87,8 @@ class SyncWorker(
                     recurrence = req.recurrence,
                     maxCost = req.maxCost,
                     weatherCondition = req.weatherCondition,
-                    notes = req.notes
+                    notes = req.notes,
+                    clientCreatedAt = req.clientCreatedAt
                 )
                 RetrofitClient.rideRequestApi.createRequest(apiReq)
                 rideRequestDao.deleteRideRequestById(req.id)
@@ -95,7 +101,48 @@ class SyncWorker(
         } else if (hasFailures) {
             showNotification("Sincronização Pendente", "Alguns pedidos offline falharam. Vamos tentar novamente mais tarde.")
         }
-        
+
+        // 3. Sincronizar Versões das Viagens (Puxar alterações)
+        val userId = UserSession.userId
+        if (userId != null) {
+            try {
+                val prefs = applicationContext.getSharedPreferences("sync_prefs", Context.MODE_PRIVATE)
+                val gson = Gson()
+                val versionsJson = prefs.getString("client_versions", "{}")
+                val isFirstSync = versionsJson == "{}" || versionsJson == null
+                val type = object : TypeToken<Map<String, Int>>() {}.type
+                val clientVersions: MutableMap<String, Int> = gson.fromJson(versionsJson, type) ?: mutableMapOf()
+
+                // Pede as viagens atualizadas
+                val updatedRides = RetrofitClient.rideApi.syncRides(userId, SyncRidesRequest(clientVersions))
+                
+                if (updatedRides.isNotEmpty()) {
+                    var notificationMsg = ""
+                    updatedRides.forEach { ride ->
+                        // Atualiza o mapa local com a nova versão
+                        clientVersions[ride.id] = ride.version
+                        
+                        // Formata a mensagem de notificação
+                        if (ride.status == "CANCELLED") {
+                            notificationMsg += "A viagem para ${ride.arrivalAddress} foi cancelada.\n"
+                        } else {
+                            notificationMsg += "Alterações na viagem para ${ride.arrivalAddress}.\n"
+                        }
+                    }
+                    
+                    // Guarda o mapa atualizado
+                    prefs.edit().putString("client_versions", gson.toJson(clientVersions)).apply()
+                    
+                    // Dispara a notificação de atualizações apenas se NÃO for o primeiro sync
+                    if (!isFirstSync) {
+                        showNotification("Atualização de Viagens", notificationMsg.trimEnd())
+                    }
+                }
+            } catch (e: Exception) {
+                // Falha na sincronização passiva, tenta da próxima vez
+            }
+        }
+
         return if (hasFailures) Result.retry() else Result.success()
     }
 

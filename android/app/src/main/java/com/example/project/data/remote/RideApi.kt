@@ -46,4 +46,10 @@ interface RideApi {
 
     @DELETE("/rides/{rideId}")
     suspend fun cancelRide(@Path("rideId") rideId: String, @Query("driverUserId") driverUserId: String)
+
+    @POST("/rides/sync/{userId}")
+    suspend fun syncRides(
+        @Path("userId") userId: String,
+        @Body request: com.example.project.data.model.SyncRidesRequest
+    ): List<RideResponse>
 }

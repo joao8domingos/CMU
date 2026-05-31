@@ -409,6 +409,49 @@ fun RideDetailScreen(
                 }
             }
 
+            // Passageiros (Apenas Condutor)
+            val isDriver = state.ride?.driverUserId == UserSession.userId
+            if (isDriver) {
+                item {
+                    DetailSection(title = "Passageiros Reservados", icon = Icons.Default.Groups) {
+                        val passengers = state.passengers
+                        if (passengers == null) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        } else if (passengers.isEmpty()) {
+                            Text(
+                                "Ainda não há reservas para esta viagem.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                passengers.forEach { p ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onDriverClick(p.passengerId) } // Reusa a navegação de perfil
+                                            .padding(vertical = 4.dp)
+                                    ) {
+                                        Icon(Icons.Default.PersonOutline, null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text(p.passengerName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                            Text("ID: ${p.passengerId}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Spacer(modifier = Modifier.weight(1f))
+                                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (p != passengers.last()) {
+                                        HorizontalDivider(modifier = Modifier.padding(start = 32.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ===== SECÇÃO: RESERVA =====
             item {
                 DetailSection(

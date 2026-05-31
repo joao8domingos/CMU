@@ -46,7 +46,8 @@ class RideService(private val rideRepository: RideRepository, private val reserv
                 departurePhotoBase64 = request.departurePhotoBase64,
                 arrivalPhotoBase64 = request.arrivalPhotoBase64,
                 notes = request.notes,
-                isFavoriteDeparture = request.isFavoriteDeparture
+                isFavoriteDeparture = request.isFavoriteDeparture,
+                createdAt = request.clientCreatedAt?.let { SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date(it)) } ?: SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date())
             )
         )
         return toResponse(ride)
@@ -176,7 +177,9 @@ class RideService(private val rideRepository: RideRepository, private val reserv
             departurePhotoBase64 = ride.departurePhotoBase64,
             arrivalPhotoBase64 = ride.arrivalPhotoBase64,
             notes = ride.notes,
-            isFavoriteDeparture = ride.isFavoriteDeparture
+            isFavoriteDeparture = ride.isFavoriteDeparture,
+            status = ride.status,
+            version = ride.version
         )
     }
 
@@ -217,7 +220,34 @@ class RideService(private val rideRepository: RideRepository, private val reserv
         }
     
         // Marca a viagem como cancelada
-        rideRepository.save(ride.copy(status = "CANCELLED"))
+        rideRepository.save(ride.copy(status = "CANCELLED", version = ride.version + 1))
+    }
+
+    fun getRidePassengers(rideId: String): List<String> {
+        val reservations = reservationRepository.findByRideIdAndStatus(rideId, "ACTIVE")
+        val passengers = mutableListOf<String>()
+        for (reservation in reservations) {
+            passengers.add(reservation.passengerId)
+        }
+        return passengers
+    }  
+
+    fun syncRides(userId: String, clientVersions: Map<String, Int>): List<RideResponse> {
+        val asDriver = rideRepository.findByDriverUserId(userId)
+        val asPassengerReservations = reservationRepository.findByPassengerId(userId)
+        
+        val rideIdsAsPassenger = asPassengerReservations.map { it.rideId }
+        val asPassenger = rideRepository.findAllById(rideIdsAsPassenger)
+
+        val allInvolved = (asDriver + asPassenger).distinctBy { it.id }
+
+        val updatedRides = allInvolved.filter { ride ->
+            val rideId = ride.id ?: return@filter false
+            val clientVersion = clientVersions[rideId]
+            clientVersion == null || ride.version > clientVersion
+        }
+
+        return updatedRides.map { toResponse(it) }
     }
 
     // um user nao pode saber a localização exata de uma viagem se não for o condutor e se nao a tiver comprado, mas pode saber se a viagem tem partida ou chegada perto de uma localização de interesse (ex: casa, trabalho) - raio de 1 km é suficiente para isso, e ainda preserva a privacidade do condutor
@@ -242,6 +272,7 @@ class RideService(private val rideRepository: RideRepository, private val reserv
             cost = ride.cost,
             capacity = ride.capacity,
             availableSeats = (ride.capacity - activeCount).coerceAtLeast(0),
+            passengers = getRidePassengers(ride.id ?: ""),
             cancellationDeadlineHours = ride.cancellationDeadlineHours,
             recurrence = ride.recurrence,
             vehiclePlate = ride.vehiclePlate,
@@ -249,7 +280,9 @@ class RideService(private val rideRepository: RideRepository, private val reserv
             departurePhotoBase64 = ride.departurePhotoBase64,
             arrivalPhotoBase64 = ride.arrivalPhotoBase64,
             notes = ride.notes,
-            isFavoriteDeparture = ride.isFavoriteDeparture
+            isFavoriteDeparture = ride.isFavoriteDeparture,
+            status = ride.status,
+            version = ride.version
         )
     }
 }
