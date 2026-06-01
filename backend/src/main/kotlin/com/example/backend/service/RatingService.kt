@@ -8,6 +8,8 @@ import com.example.backend.repository.ReservationRepository
 import com.example.backend.repository.RideRepository
 import com.example.backend.repository.UserRepository
 import org.springframework.stereotype.Service
+import java.text.SimpleDateFormat
+import java.util.*
 
 @Service
 class RatingService(
@@ -118,18 +120,38 @@ class RatingService(
     }
 
     fun canRate(targetId: String, authorUserId: String): CanRateResponse {
+        val now = Date()
+        val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm")
+    
+        // Viagens onde o target foi condutor
         val ridesAsDriver = rideRepository.findByDriverUserId(targetId)
-        val rideIdsAsDriver = ridesAsDriver.map { it.id ?: "" }.toSet()
+        val pastRidesAsDriver = ridesAsDriver.filter { ride ->
+            try {
+                val departure = sdf.parse(ride.departureTime) ?: return@filter false
+                departure.before(now)
+            } catch (_: Exception) { false }
+        }
+        val pastRideIdsAsDriver = pastRidesAsDriver.map { it.id ?: "" }.toSet()
+    
+        // O author foi passageiro numa viagem passada do target (condutor)
         val authorWasPassenger = reservationRepository
             .findByPassengerIdAndStatus(authorUserId, "ACTIVE")
-            .any { it.rideId in rideIdsAsDriver }
-
+            .any { it.rideId in pastRideIdsAsDriver }
+    
+        // Viagens passadas onde o author foi condutor
         val authorRidesAsDriver = rideRepository.findByDriverUserId(authorUserId)
-        val authorRideIds = authorRidesAsDriver.map { it.id ?: "" }.toSet()
+        val pastAuthorRideIds = authorRidesAsDriver.filter { ride ->
+            try {
+                val departure = sdf.parse(ride.departureTime) ?: return@filter false
+                departure.before(now)
+            } catch (_: Exception) { false }
+        }.map { it.id ?: "" }.toSet()
+    
+        // O target foi passageiro numa viagem passada do author (condutor)
         val targetWasPassenger = reservationRepository
             .findByPassengerIdAndStatus(targetId, "ACTIVE")
-            .any { it.rideId in authorRideIds }
-
+            .any { it.rideId in pastAuthorRideIds }
+    
         return CanRateResponse(
             canRateAsPassenger = authorWasPassenger,
             canRateAsDriver = targetWasPassenger

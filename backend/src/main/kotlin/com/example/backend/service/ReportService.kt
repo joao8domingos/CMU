@@ -11,13 +11,56 @@ import com.example.backend.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import java.text.SimpleDateFormat
+import java.util.*
+import com.example.backend.repository.ReservationRepository
+import com.example.backend.repository.RideRepository
 
 @Service
 class ReportService(
     private val reportRepository: ReportRepository,
     private val userRepository: UserRepository,
-    private val ratingRepository: RatingRepository
+    private val ratingRepository: RatingRepository,
+    private val rideRepository: RideRepository,
+    private val reservationRepository: ReservationRepository
 ) {
+
+    private val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm")
+
+    // Verifica se os dois utilizadores partilharam uma viagem que já ocorreu
+    private fun haveSharedPastRide(userAId: String, userBId: String): Boolean {
+        val now = Date()
+
+        // Viagens passadas onde userA foi condutor e userB foi passageiro
+        val ridesAsDriverA = rideRepository.findByDriverUserId(userAId)
+            .filter { ride ->
+                try { sdf.parse(ride.departureTime)?.before(now) == true }
+                catch (_: Exception) { false }
+            }
+            .map { it.id ?: "" }
+            .toSet()
+
+        val bWasPassengerOfA = reservationRepository
+            .findByPassengerId(userBId)
+            .any { it.rideId in ridesAsDriverA }
+
+        if (bWasPassengerOfA) return true
+
+        // Viagens passadas onde userB foi condutor e userA foi passageiro
+        val ridesAsDriverB = rideRepository.findByDriverUserId(userBId)
+            .filter { ride ->
+                try { sdf.parse(ride.departureTime)?.before(now) == true }
+                catch (_: Exception) { false }
+            }
+            .map { it.id ?: "" }
+            .toSet()
+
+        val aWasPassengerOfB = reservationRepository
+            .findByPassengerId(userAId)
+            .any { it.rideId in ridesAsDriverB }
+
+        return aWasPassengerOfB
+    }
 
     @Transactional
     fun createReport(request: CreateReportRequest) {
@@ -26,6 +69,9 @@ class ReportService(
 
         // Não pode reportar-se a si próprio
         if (reporterId == targetId) return
+
+        // Verifica se partilharam uma viagem passada
+        if (!haveSharedPastRide(reporterId, targetId)) return
 
         val reason = ReportReason.valueOf(request.reason)
 

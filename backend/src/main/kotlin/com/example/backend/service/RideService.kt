@@ -234,7 +234,7 @@ class RideService(private val rideRepository: RideRepository, private val reserv
 
         val driver = userRepository.findById(driverUserId).orElse(null)
         if (driver != null) {
-            userRepository.save(driver.copy(balance = maxOf(0.0, driver.balance - totalToRefund)))
+            userRepository.save(driver.copy(balance =  driver.balance - totalToRefund))
         }
     
         // Marca a viagem como cancelada
