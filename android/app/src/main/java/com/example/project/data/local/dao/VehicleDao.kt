@@ -16,11 +16,11 @@ interface VehicleDao {
     suspend fun getPendingSyncVehicles(): List<VehicleEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertVehicle(vehicle: VehicleEntity)
+    suspend fun insertVehicle(vehicle: VehicleEntity): Long
 
     @Update
-    suspend fun updateVehicle(vehicle: VehicleEntity)
+    suspend fun updateVehicle(vehicle: VehicleEntity): Int
 
     @Query("DELETE FROM vehicles WHERE id = :id")
-    suspend fun deleteVehicleById(id: String)
+    suspend fun deleteVehicleById(id: String): Int
 }

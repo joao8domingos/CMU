@@ -16,8 +16,8 @@ interface SettingsDao {
     suspend fun getPendingSyncSettings(): List<SettingsEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSettings(settings: SettingsEntity)
+    suspend fun insertSettings(settings: SettingsEntity): Long
 
     @Update
-    suspend fun updateSettings(settings: SettingsEntity)
+    suspend fun updateSettings(settings: SettingsEntity): Int
 }

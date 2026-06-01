@@ -22,11 +22,11 @@ interface RideDao {
     fun getPendingSyncRidesFlow(): kotlinx.coroutines.flow.Flow<List<RideEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRide(ride: RideEntity)
+    suspend fun insertRide(ride: RideEntity): Long
 
     @Update
-    suspend fun updateRide(ride: RideEntity)
+    suspend fun updateRide(ride: RideEntity): Int
 
     @Query("DELETE FROM rides WHERE id = :id")
-    suspend fun deleteRideById(id: String)
+    suspend fun deleteRideById(id: String): Int
 }

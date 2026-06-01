@@ -23,7 +23,7 @@ import com.example.project.data.local.dao.VehicleDao
         SettingsEntity::class,
         ReservationEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

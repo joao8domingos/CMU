@@ -12,8 +12,8 @@ interface ReservationDao {
     suspend fun getReservationsByPassenger(passengerId: String): List<ReservationEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertReservations(reservations: List<ReservationEntity>)
+    suspend fun insertReservations(reservations: List<ReservationEntity>): List<Long>
 
     @Query("DELETE FROM reservations WHERE passengerId = :passengerId")
-    suspend fun deleteReservationsByPassenger(passengerId: String)
+    suspend fun deleteReservationsByPassenger(passengerId: String): Int
 }

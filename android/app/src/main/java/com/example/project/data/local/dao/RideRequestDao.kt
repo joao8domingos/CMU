@@ -22,14 +22,14 @@ interface RideRequestDao {
     fun getPendingRequestsFlow(): kotlinx.coroutines.flow.Flow<List<RideRequestEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRideRequest(request: RideRequestEntity)
+    suspend fun insertRideRequest(request: RideRequestEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRideRequests(requests: List<RideRequestEntity>)
+    suspend fun insertRideRequests(requests: List<RideRequestEntity>): List<Long>
 
     @Update
-    suspend fun updateRideRequest(request: RideRequestEntity)
+    suspend fun updateRideRequest(request: RideRequestEntity): Int
 
     @Query("DELETE FROM ride_requests WHERE id = :id")
-    suspend fun deleteRideRequestById(id: String)
+    suspend fun deleteRideRequestById(id: String): Int
 }
