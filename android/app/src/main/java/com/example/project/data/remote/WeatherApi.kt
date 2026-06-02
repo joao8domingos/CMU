@@ -4,7 +4,8 @@ import com.example.project.data.model.OpenMeteoResponse
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-interface WeatherApi {
+interface
+WeatherApi {
     @GET("v1/forecast")
     suspend fun getForecast(
         @Query("latitude") latitude: Double,

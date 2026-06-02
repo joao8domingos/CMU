@@ -97,7 +97,7 @@ class ReservationService(
             ?.let { toResponse(it) }
 
     fun getReservationsByPassengerPaged(passengerId: String, page: Int, size: Int): List<ReservationResponse> {
-        val allRides = reservationRepository.findByPassengerId(passengerId)
+        val allRides = reservationRepository.findByPassengerId(passengerId).sortedByDescending { it.id }
         val fromIndex = page * size
 
         if (fromIndex >= allRides.size) 

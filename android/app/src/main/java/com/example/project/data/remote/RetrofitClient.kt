@@ -5,7 +5,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
     private val retrofit = Retrofit.Builder()
-        .baseUrl("http://10.15.74.247:8080/")  // 10.0.2.2 = localhost no emulador
+        .baseUrl("http://194.210.156.61:8080/")  // 10.0.2.2 = localhost no emulador
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
