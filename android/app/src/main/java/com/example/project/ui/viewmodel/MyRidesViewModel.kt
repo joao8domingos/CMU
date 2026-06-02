@@ -122,7 +122,8 @@ class MyRidesViewModel(application: Application) : AndroidViewModel(application)
                 val results = RetrofitClient.rideApi.getRidesByDriverPaged(userId, driverPage, pageSize)
                 if (results.size < pageSize)
                     _driverHasMore.value = false
-                _driverRides.value = _driverRides.value + results
+                //_driverRides.value = _driverRides.value + results
+                _driverRides.value = if (reset) results else _driverRides.value + results
                 driverPage++
             } catch (e: Exception) {
                 android.util.Log.e("MyRidesViewModel", "Erro condutor: ${e.message}")

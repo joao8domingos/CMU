@@ -180,7 +180,9 @@ class SyncWorker(
         }
 
         // 3. Sincronizar Versões das Viagens (Puxar alterações)
-        val userId = UserSession.userId
+        //val userId = UserSession.userId
+        val syncPrefs = applicationContext.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
+        val userId = syncPrefs.getString("user_id", null)
         if (userId != null) {
             try {
                 val prefs = applicationContext.getSharedPreferences("sync_prefs", Context.MODE_PRIVATE)
