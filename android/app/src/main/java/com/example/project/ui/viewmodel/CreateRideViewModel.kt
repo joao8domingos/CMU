@@ -187,11 +187,11 @@ class CreateRideViewModel(application: Application) : AndroidViewModel(applicati
         val userId = UserSession.userId ?: run {
             _state.value = _state.value.copy(errorMessage = "Sessão expirada"); return
         }
-        if (s.departureAddress.isBlank() || s.departureLat == 0.0) {
-            _state.value = _state.value.copy(errorMessage = "Define o ponto de partida no mapa"); return
+        if (s.departureAddress.isBlank()) {
+            _state.value = _state.value.copy(errorMessage = "Define o ponto de partida"); return
         }
-        if (s.arrivalAddress.isBlank() || s.arrivalLat == 0.0) {
-            _state.value = _state.value.copy(errorMessage = "Define o ponto de chegada no mapa"); return
+        if (s.arrivalAddress.isBlank()) {
+            _state.value = _state.value.copy(errorMessage = "Define o ponto de chegada"); return
         }
         if (s.departureDate.isBlank() || s.departureTime.isBlank()) {
             _state.value = _state.value.copy(errorMessage = "Define a data e hora de partida"); return

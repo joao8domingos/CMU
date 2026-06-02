@@ -93,10 +93,10 @@ class CreateRideRequestViewModel(application: Application) : AndroidViewModel(ap
         val userId = UserSession.userId ?: run {
             _state.value = s.copy(errorMessage = "Sessão expirada"); return
         }
-        if (s.departureLat == 0.0) {
+        if (s.departureAddress.isBlank()) {
             _state.value = s.copy(errorMessage = "Define o ponto de partida"); return
         }
-        if (s.arrivalLat == 0.0) {
+        if (s.arrivalAddress.isBlank()) {
             _state.value = s.copy(errorMessage = "Define o ponto de chegada"); return
         }
         if (s.departureDate.isBlank() || s.departureTime.isBlank()) {

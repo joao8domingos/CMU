@@ -12,12 +12,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 
 
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.Person
 import com.example.project.ui.components.MainMenuButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.example.project.utils.NetworkUtils
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,6 +41,9 @@ fun MainScreen(
     onCreateRideRequestClick: () -> Unit,
     onPendingOperationsClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    var isWifi by remember { mutableStateOf(NetworkUtils.isOnWifi(context)) }
+    var showOfflineDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -39,6 +51,15 @@ fun MainScreen(
                 title = { Text(stringResource(R.string.app_name)) },
 
                 actions = {
+                    if (!isWifi) {
+                        IconButton(onClick = { showOfflineDialog = true }) {
+                            Icon(
+                                Icons.Default.WifiOff,
+                                contentDescription = "Modo Offline",
+                                tint = Color.Red
+                            )
+                        }
+                    }
                     IconButton(onClick = onSettingsClick) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
@@ -147,22 +168,40 @@ fun MainScreen(
                 onClick = onUsersClick
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp)
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(2f))
-            }
+            if (!isWifi) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(2f))
+                }
 
-            MainMenuButton(
-                label = "Operações Pendentes",
-                onClick = onPendingOperationsClick
-            )
+                MainMenuButton(
+                    label = "Operações Pendentes",
+                    onClick = onPendingOperationsClick
+                )
+            }
         }
 
     }
 
+    if (showOfflineDialog) {
+        AlertDialog(
+            onDismissRequest = { showOfflineDialog = false },
+            title = {
+                Text("Modo Offline", fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text("Estás sem ligação à internet.\n\nAinda podes utilizar as seguintes funcionalidades:\n- Criar Ofertas de Viagem\n- Criar Pedidos de Viagem\n\nEstas operações serão guardadas no teu dispositivo e sincronizadas automaticamente assim que tiveres ligação.")
+            },
+            confirmButton = {
+                TextButton(onClick = { showOfflineDialog = false }) {
+                    Text("Entendido")
+                }
+            }
+        )
+    }
 }

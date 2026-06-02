@@ -31,6 +31,8 @@ fun CreateRideRequestScreen(
     viewModel: CreateRideRequestViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val isWifi = remember { com.example.project.utils.NetworkUtils.isOnWifi(context) }
 
     var showDeparturePicker by remember { mutableStateOf(false) }
     var showArrivalPicker   by remember { mutableStateOf(false) }
@@ -155,7 +157,9 @@ fun CreateRideRequestScreen(
             RequestLocationField(
                 label = stringResource(R.string.ride_request_departure),
                 address = state.departureAddress,
-                onTap = { showDeparturePicker = true }
+                onTap = { showDeparturePicker = true },
+                isWifi = isWifi,
+                onAddressChange = { viewModel.setDepartureLocation(it, 0.0, 0.0) }
             )
             Text(
                 stringResource(R.string.ride_request_departure_radius, state.departureRadiusKm),
@@ -173,7 +177,9 @@ fun CreateRideRequestScreen(
             RequestLocationField(
                 label = stringResource(R.string.ride_request_arrival),
                 address = state.arrivalAddress,
-                onTap = { showArrivalPicker = true }
+                onTap = { showArrivalPicker = true },
+                isWifi = isWifi,
+                onAddressChange = { viewModel.setArrivalLocation(it, 0.0, 0.0) }
             )
             Text(
                 stringResource(R.string.ride_request_arrival_radius, state.arrivalRadiusKm),
@@ -347,23 +353,39 @@ private fun RideRequestSectionHeader(title: String, icon: ImageVector) {
 }
 
 @Composable
-private fun RequestLocationField(label: String, address: String, onTap: () -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { onTap() }) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.LocationOn, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(label, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    if (address.isBlank())
-                        stringResource(R.string.ride_request_pick_location)
-                    else address,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (address.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSurface
-                )
+private fun RequestLocationField(
+    label: String,
+    address: String,
+    onTap: () -> Unit,
+    isWifi: Boolean = true,
+    onAddressChange: (String) -> Unit = {}
+) {
+    if (isWifi) {
+        OutlinedCard(modifier = Modifier.fillMaxWidth().clickable { onTap() }) {
+            Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LocationOn, null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(label, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (address.isBlank())
+                            stringResource(R.string.ride_request_pick_location)
+                        else address,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (address.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
+    } else {
+        OutlinedTextField(
+            value = address,
+            onValueChange = onAddressChange,
+            label = { Text("$label (ex: Rua x, Cidade)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

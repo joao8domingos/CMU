@@ -15,11 +15,11 @@ interface RideRequestDao {
     @Query("SELECT * FROM ride_requests WHERE passengerId = :userId")
     suspend fun getRideRequestsByPassenger(userId: String): List<RideRequestEntity>
 
-    @Query("SELECT * FROM ride_requests WHERE isPendingSync = 1")
-    suspend fun getPendingSyncRideRequests(): List<RideRequestEntity>
+    @Query("SELECT * FROM ride_requests WHERE isPendingSync = :isPending")
+    suspend fun getPendingSyncRideRequests(isPending: Boolean = true): List<RideRequestEntity>
 
-    @Query("SELECT * FROM ride_requests WHERE isPendingSync = 1")
-    fun getPendingRequestsFlow(): kotlinx.coroutines.flow.Flow<List<RideRequestEntity>>
+    @Query("SELECT * FROM ride_requests WHERE isPendingSync = :isPending")
+    fun getPendingRequestsFlow(isPending: Boolean = true): kotlinx.coroutines.flow.Flow<List<RideRequestEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRideRequest(request: RideRequestEntity): Long

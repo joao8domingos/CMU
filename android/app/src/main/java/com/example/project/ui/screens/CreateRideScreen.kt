@@ -55,6 +55,7 @@ fun CreateRideScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    val isWifi = remember { com.example.project.utils.NetworkUtils.isOnWifi(context) }
 
     var showDeparturePicker by remember { mutableStateOf(false) }
     var showArrivalPicker by remember { mutableStateOf(false) }
@@ -242,7 +243,9 @@ fun CreateRideScreen(
                 onPickLocation = { showDeparturePicker = true },
                 photo = state.departurePhotoBase64,
                 onAddPhoto = { departurePL.launch("image/*") },
-                onRemovePhoto = { viewModel.removeDeparturePhoto() }
+                onRemovePhoto = { viewModel.removeDeparturePhoto() },
+                isWifi = isWifi,
+                onAddressChange = { viewModel.setDepartureLocation(it, 0.0, 0.0) }
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -254,7 +257,9 @@ fun CreateRideScreen(
                 onPickLocation = { showArrivalPicker = true },
                 photo = state.arrivalPhotoBase64,
                 onAddPhoto = { arrivalPL.launch("image/*") },
-                onRemovePhoto = { viewModel.removeArrivalPhoto() }
+                onRemovePhoto = { viewModel.removeArrivalPhoto() },
+                isWifi = isWifi,
+                onAddressChange = { viewModel.setArrivalLocation(it, 0.0, 0.0) }
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -493,57 +498,69 @@ private fun LocationField(
     onPickLocation: () -> Unit,
     photo: String?,
     onAddPhoto: () -> Unit,
-    onRemovePhoto: () -> Unit
+    onRemovePhoto: () -> Unit,
+    isWifi: Boolean = true,
+    onAddressChange: (String) -> Unit = {}
 ) {
     Column {
-        OutlinedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onPickLocation() }
-        ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+        if (isWifi) {
+            OutlinedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onPickLocation() }
             ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
                     )
-                    Text(
-                        text = if (address.isBlank())
-                            stringResource(R.string.create_ride_pick_location)
-                        else address,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (address.isBlank())
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        else
-                            MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                if (showFavorite) {
-                    IconToggleButton(
-                        checked = isFavorite,
-                        onCheckedChange = onFavoriteToggle
-                    ) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                            contentDescription = stringResource(R.string.create_ride_favorite),
-                            tint = if (isFavorite)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(
+                            text = if (address.isBlank())
+                                stringResource(R.string.create_ride_pick_location)
+                            else address,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (address.isBlank())
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            else
+                                MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (showFavorite) {
+                        IconToggleButton(
+                            checked = isFavorite,
+                            onCheckedChange = onFavoriteToggle
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                contentDescription = stringResource(R.string.create_ride_favorite),
+                                tint = if (isFavorite)
+                                    MaterialTheme.colorScheme.primary
+                                else
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
+        } else {
+            OutlinedTextField(
+                value = address,
+                onValueChange = onAddressChange,
+                label = { Text("$label (ex: Rua x, Cidade)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(4.dp))

@@ -40,13 +40,31 @@ class SyncWorker(
         // 2. Enviar Rides para a API
         pendingRides.forEach { ride ->
             try {
+                var depLat = ride.departureLat
+                var depLng = ride.departureLng
+                if (depLat == 0.0 && depLng == 0.0 && ride.departureAddress.isNotBlank()) {
+                    geocodeAddress(applicationContext, ride.departureAddress)?.let {
+                        depLat = it.first
+                        depLng = it.second
+                    }
+                }
+
+                var arrLat = ride.arrivalLat
+                var arrLng = ride.arrivalLng
+                if (arrLat == 0.0 && arrLng == 0.0 && ride.arrivalAddress.isNotBlank()) {
+                    geocodeAddress(applicationContext, ride.arrivalAddress)?.let {
+                        arrLat = it.first
+                        arrLng = it.second
+                    }
+                }
+
                 val req = CreateRideRequest(
                     driverUserId = ride.driverUserId,
-                    departureLat = ride.departureLat,
-                    departureLng = ride.departureLng,
+                    departureLat = depLat,
+                    departureLng = depLng,
                     departureAddress = ride.departureAddress,
-                    arrivalLat = ride.arrivalLat,
-                    arrivalLng = ride.arrivalLng,
+                    arrivalLat = arrLat,
+                    arrivalLng = arrLng,
                     arrivalAddress = ride.arrivalAddress,
                     departureTime = ride.departureTime,
                     estimatedArrivalTime = ride.estimatedArrivalTime,
@@ -74,14 +92,32 @@ class SyncWorker(
         // 2. Enviar Ride Requests para a API
         pendingRequests.forEach { req ->
             try {
+                var depLat = req.departureLat
+                var depLng = req.departureLng
+                if (depLat == 0.0 && depLng == 0.0 && req.departureAddress.isNotBlank()) {
+                    geocodeAddress(applicationContext, req.departureAddress)?.let {
+                        depLat = it.first
+                        depLng = it.second
+                    }
+                }
+
+                var arrLat = req.arrivalLat
+                var arrLng = req.arrivalLng
+                if (arrLat == 0.0 && arrLng == 0.0 && req.arrivalAddress.isNotBlank()) {
+                    geocodeAddress(applicationContext, req.arrivalAddress)?.let {
+                        arrLat = it.first
+                        arrLng = it.second
+                    }
+                }
+
                 val apiReq = CreateRideRequestRequest(
                     passengerId = req.passengerId,
-                    departureLat = req.departureLat,
-                    departureLng = req.departureLng,
+                    departureLat = depLat,
+                    departureLng = depLng,
                     departureAddress = req.departureAddress,
                     departureRadiusKm = req.departureRadiusKm,
-                    arrivalLat = req.arrivalLat,
-                    arrivalLng = req.arrivalLng,
+                    arrivalLat = arrLat,
+                    arrivalLng = arrLng,
                     arrivalAddress = req.arrivalAddress,
                     arrivalRadiusKm = req.arrivalRadiusKm,
                     departureDate = req.departureDate,
@@ -222,6 +258,23 @@ class SyncWorker(
                 .build()
 
             WorkManager.getInstance(context).enqueue(syncRequest)
+        }
+    }
+
+    private fun geocodeAddress(context: Context, address: String): Pair<Double, Double>? {
+        if (address.isBlank()) return null
+        return try {
+            @Suppress("DEPRECATION")
+            val geocoder = android.location.Geocoder(context, java.util.Locale.getDefault())
+            val results = geocoder.getFromLocationName(address, 1)
+            if (!results.isNullOrEmpty()) {
+                val loc = results[0]
+                Pair(loc.latitude, loc.longitude)
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            null
         }
     }
 }

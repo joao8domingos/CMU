@@ -13,18 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.AndroidViewModel
+import com.example.project.ui.viewmodel.PendingOperationsViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.project.data.local.AppDatabase
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-
-class PendingOperationsViewModel(application: Application) : AndroidViewModel(application) {
-    private val db = AppDatabase.getDatabase(application)
-    val pendingRides = db.rideDao().getPendingSyncRidesFlow()
-    val pendingRequests = db.rideRequestDao().getPendingRequestsFlow()
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
