@@ -22,6 +22,8 @@ import java.util.UUID
 import com.example.project.data.model.CreateReportRequest
 import com.example.project.data.model.ReportReason
 
+import com.example.project.workers.SyncWorker
+
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _profileState = MutableStateFlow<ProfileState>(ProfileState.Loading)
@@ -137,6 +139,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                             clientCreatedAt = System.currentTimeMillis()
                         )
                     )
+                    SyncWorker.enqueueWork(getApplication())
                     _actionState.value = ActionState.Success
                 } catch (dbError: Exception) {
                     _actionState.value = ActionState.Error("Erro ao adicionar veículo offline")

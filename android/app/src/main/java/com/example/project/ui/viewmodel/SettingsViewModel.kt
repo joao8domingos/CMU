@@ -9,6 +9,7 @@ import com.example.project.data.model.UserSettingsRequest
 import com.example.project.data.remote.RetrofitClient
 import com.example.project.data.entity.SettingsEntity
 import com.example.project.data.local.AppDatabase
+import com.example.project.workers.SyncWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,6 +107,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         isPendingSync = true, 
                         clientUpdatedAt = System.currentTimeMillis()
                     ))
+                    SyncWorker.enqueueWork(getApplication())
                 } catch (dbError: Exception) {}
             }
         }

@@ -13,6 +13,7 @@ import com.example.project.data.model.UserSession
 import com.example.project.data.remote.RetrofitClient
 import com.example.project.data.entity.RideEntity
 import com.example.project.data.local.AppDatabase
+import com.example.project.workers.SyncWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -267,6 +268,7 @@ class CreateRideViewModel(application: Application) : AndroidViewModel(applicati
                         clientCreatedAt = System.currentTimeMillis()
                     )
                     AppDatabase.getDatabase(getApplication()).rideDao().insertRide(rideEntity)
+                    SyncWorker.enqueueWork(getApplication())
                     _state.value = _state.value.copy(isLoading = false, isSuccess = true) // Sucesso na criação offline
                 } catch (dbError: Exception) {
                     _state.value = _state.value.copy(

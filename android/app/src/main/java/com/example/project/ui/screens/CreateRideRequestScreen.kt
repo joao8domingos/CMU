@@ -32,7 +32,7 @@ fun CreateRideRequestScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val isWifi = remember { com.example.project.utils.NetworkUtils.isOnWifi(context) }
+    val isWifi by com.example.project.utils.NetworkUtils.observeWifi(context).collectAsState(initial = com.example.project.utils.NetworkUtils.isOnWifi(context))
 
     var showDeparturePicker by remember { mutableStateOf(false) }
     var showArrivalPicker   by remember { mutableStateOf(false) }

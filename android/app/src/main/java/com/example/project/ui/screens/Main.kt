@@ -24,6 +24,7 @@ import com.example.project.ui.components.MainMenuButton
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.example.project.utils.NetworkUtils
@@ -42,7 +43,7 @@ fun MainScreen(
     onPendingOperationsClick: () -> Unit
 ) {
     val context = LocalContext.current
-    var isWifi by remember { mutableStateOf(NetworkUtils.isOnWifi(context)) }
+    val isWifi by NetworkUtils.observeWifi(context).collectAsState(initial = NetworkUtils.isOnWifi(context))
     var showOfflineDialog by remember { mutableStateOf(false) }
 
     Scaffold(

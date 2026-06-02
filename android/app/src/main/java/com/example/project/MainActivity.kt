@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scheduleSyncWork() {
-        val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.MINUTES)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
