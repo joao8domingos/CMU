@@ -26,12 +26,33 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
+    private val _sessionValidated = MutableStateFlow(false)
+    val sessionValidated: StateFlow<Boolean> = _sessionValidated.asStateFlow()
+
+
     init {
         val sharedPrefs = getApplication<Application>().getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
         val savedUserId = sharedPrefs.getString("user_id", null)
         if (savedUserId != null) {
             currentUserId = savedUserId
             UserSession.userId = savedUserId
+            validateSession(savedUserId)
+        } else {
+            _sessionValidated.value = true
+        }
+    }
+
+    private fun validateSession(userId: String) {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.userApi.getProfile(userId)
+                // utilizador existe, sessão válida
+            } catch (e: Exception) {
+                // utilizador não existe no servidor, limpar sessão
+                logout()
+            } finally {
+                _sessionValidated.value = true
+            }
         }
     }
 
