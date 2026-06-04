@@ -186,17 +186,25 @@ class RideDetailViewModel(application: Application) : AndroidViewModel(applicati
                     .getBoolean(WeatherCheckWorker.conditionViolatedKey(reservation.id), false)
 
                 if (workerDetectedViolation) {
-                    val msg = when (reservation.weatherCondition) {
-                        "ONLY_IF_RAIN"    ->
-                            "⚠️ Não está prevista chuva. A tua reserva requer chuva para se manter."
-                        "ONLY_IF_NO_RAIN" ->
-                            "⚠️ Está prevista chuva. A tua reserva requer tempo seco para se manter."
-                        else -> ""
+                    val sdf = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
+                    val departure = try { sdf.parse(_state.value.ride?.departureTime ?: "") } catch (_: Exception) { null }
+                    val viagemAindaNaoAconteceu = departure != null && departure.after(java.util.Date())
+
+                    if (viagemAindaNaoAconteceu) {
+                        val msg = when (reservation.weatherCondition) {
+                            "ONLY_IF_RAIN"    -> "⚠️ Não está prevista chuva. A tua reserva requer chuva para se manter."
+                            "ONLY_IF_NO_RAIN" -> "⚠️ Está prevista chuva. A tua reserva requer tempo seco para se manter."
+                            else -> ""
+                        }
+                        _state.value = _state.value.copy(
+                            conditionViolated         = true,
+                            conditionViolationMessage = msg
+                        )
+                    } else {
+                        notifiedPrefs.edit()
+                            .remove(WeatherCheckWorker.conditionViolatedKey(reservation.id))
+                            .apply()
                     }
-                    _state.value = _state.value.copy(
-                        conditionViolated          = true,
-                        conditionViolationMessage  = msg
-                    )
                 }
             } catch (_: Exception) { }
             if (currentLoadSessionId.get() == sessionId) checkLoadingComplete(sessionId)
