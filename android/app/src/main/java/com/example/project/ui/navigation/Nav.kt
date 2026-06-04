@@ -28,6 +28,12 @@ import com.example.project.ui.viewmodel.AuthViewModel
 import com.example.project.ui.viewmodel.MyRidesViewModel
 import com.example.project.ui.viewmodel.ProfileViewModel
 import com.example.project.ui.viewmodel.UsersViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator // Usa material se não usares Material 3
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -63,6 +69,16 @@ fun AppNavigation() {
     val profileViewModel: ProfileViewModel = viewModel()
     val usersViewModel: UsersViewModel = viewModel()
     val myRidesViewModel: MyRidesViewModel = viewModel()
+
+    val sessionValidated by authViewModel.sessionValidated.collectAsState()
+
+    // Enquanto valida a sessão, mostra um splash simples
+    if (!sessionValidated) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
     val startDestination = if (authViewModel.isLoggedIn()) {
         Screen.Main.route

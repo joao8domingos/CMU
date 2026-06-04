@@ -36,6 +36,7 @@ fun ProfileContent(
     viewModel: ProfileViewModel,
     reportedReasons: Set<String> = emptySet(),
     hasPendingWarning: Boolean = false,
+    canReport: Boolean = false,
     onReportClick: () -> Unit = {}
 ) {
     val isWifi = remember { NetworkUtils.isOnWifi(context) }
@@ -120,15 +121,17 @@ fun ProfileContent(
         }
 
         // Saldo
-        item {
-            BalanceSection(
-                balance = profile.balance,
-                isOwnProfile = isOwnProfile,
-                onSetBalance = { newBalance ->
-                    viewModel.setBalance(profile.id ?: "", newBalance)
-                }
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+        if (isOwnProfile) {
+            item {
+                BalanceSection(
+                    balance = profile.balance,
+                    isOwnProfile = isOwnProfile,
+                    onSetBalance = { newBalance ->
+                        viewModel.setBalance(profile.id ?: "", newBalance)
+                    }
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
 
         // Veículos
@@ -236,7 +239,7 @@ fun ProfileContent(
 
         // Botão de reportar (último item, apenas em perfis alheios)
         val unreportedReasons = ReportReason.entries.filter { it.name !in reportedReasons }
-        if (!isOwnProfile && currentUserId != null && unreportedReasons.isNotEmpty()) {
+        if (!isOwnProfile && currentUserId != null && canReport && unreportedReasons.isNotEmpty()) {
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(

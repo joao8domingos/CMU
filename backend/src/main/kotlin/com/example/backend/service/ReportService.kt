@@ -167,11 +167,15 @@ class ReportService(
     fun getReportStatus(requesterId: String, targetId: String): ReportStatusResponse {
         val existing = reportRepository.findByReporterIdAndTargetId(requesterId, targetId)
         val reportedReasons = existing.map { it.reason.name }
-
+    
         val hasPendingWarning = if (requesterId == targetId) {
             reportRepository.countByTargetIdAndStatus(targetId, ReportStatus.PENDING) > 0
         } else false
-
-        return ReportStatusResponse(reportedReasons, hasPendingWarning)
+    
+        // Não pode reportar a si próprio
+        val canReport = if (requesterId == targetId) false
+                        else haveSharedPastRide(requesterId, targetId)
+    
+        return ReportStatusResponse(reportedReasons, hasPendingWarning, canReport)
     }
 }
