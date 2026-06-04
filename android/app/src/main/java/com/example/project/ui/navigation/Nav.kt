@@ -47,8 +47,8 @@ sealed class Screen(val route: String) {
         fun createRoute(userId: String, isOwn: Boolean) = "profile/$userId/$isOwn"
     }
 
-    object RideDetail : Screen("ride_detail/{rideId}") {
-        fun createRoute(rideId: String) = "ride_detail/$rideId"
+    object RideDetail : Screen("ride_detail/{rideId}?date={date}") {
+        fun createRoute(rideId: String, date: String = "") = "ride_detail/$rideId?date=$date"
     }
 
     object RideAttendance : Screen("ride_attendance/{rideId}") {
@@ -129,8 +129,8 @@ fun AppNavigation() {
         composable(Screen.SearchRide.route) {
             SearchRideScreen(
                 onBackClick = { navController.popBackStack() },
-                onRideClick = { rideId ->
-                    navController.navigate(Screen.RideDetail.createRoute(rideId))
+                onRideClick = { rideId, date ->
+                    navController.navigate(Screen.RideDetail.createRoute(rideId, date))
                 }
             )
         }
@@ -163,11 +163,16 @@ fun AppNavigation() {
 
         composable(
             route = Screen.RideDetail.route,
-            arguments = listOf(navArgument("rideId") { type = NavType.StringType })
+            arguments = listOf(
+                navArgument("rideId") { type = NavType.StringType },
+                navArgument("date") { type = NavType.StringType; defaultValue = "" }
+            )
         ) { backStackEntry ->
             val rideId = backStackEntry.arguments?.getString("rideId") ?: ""
+            val date = backStackEntry.arguments?.getString("date") ?: ""
             RideDetailScreen(
                 rideId = rideId,
+                initialDate = date,
                 onBackClick = { navController.popBackStack() },
                 onDriverClick = { userId ->
                     navController.navigate(Screen.Profile.createRoute(userId, false))

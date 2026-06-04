@@ -2,7 +2,8 @@ package com.example.project.data.model
 
 data class CreateReservationRequest(
     val passengerId: String,
-    val weatherCondition: String = "NONE"
+    val weatherCondition: String = "NONE",
+    val occurrenceDate: String = ""
 )
 
 data class ReservationResponse(
@@ -14,7 +15,8 @@ data class ReservationResponse(
     val amountPaid: Double,
     val createdAt: String,
     val confirmationPin: String = "",
-    val attended: Boolean? = null
+    val attended: Boolean? = null,
+    val occurrenceDate: String = ""
 )
 
 data class PassengerAttendanceDto(

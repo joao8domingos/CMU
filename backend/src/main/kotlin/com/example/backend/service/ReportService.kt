@@ -30,35 +30,37 @@ class ReportService(
     // Verifica se os dois utilizadores partilharam uma viagem que já ocorreu
     private fun haveSharedPastRide(userAId: String, userBId: String): Boolean {
         val now = Date()
-
-        // Viagens passadas onde userA foi condutor e userB foi passageiro
-        val ridesAsDriverA = rideRepository.findByDriverUserId(userAId)
+    
+        // viagens PASSADAS onde userA foi condutor
+        val pastRidesAsDriverA = rideRepository.findByDriverUserId(userAId)
             .filter { ride ->
                 try { sdf.parse(ride.departureTime)?.before(now) == true }
                 catch (_: Exception) { false }
             }
             .map { it.id ?: "" }
             .toSet()
-
+    
+        // userB foi passageiro ACTIVO numa viagem passada de userA
         val bWasPassengerOfA = reservationRepository
-            .findByPassengerId(userBId)
-            .any { it.rideId in ridesAsDriverA }
-
+            .findByPassengerIdAndStatus(userBId, "ACTIVE")  // ← só reservas activas
+            .any { it.rideId in pastRidesAsDriverA }
+    
         if (bWasPassengerOfA) return true
-
-        // Viagens passadas onde userB foi condutor e userA foi passageiro
-        val ridesAsDriverB = rideRepository.findByDriverUserId(userBId)
+    
+        // viagens PASSADAS onde userB foi condutor
+        val pastRidesAsDriverB = rideRepository.findByDriverUserId(userBId)
             .filter { ride ->
                 try { sdf.parse(ride.departureTime)?.before(now) == true }
                 catch (_: Exception) { false }
             }
             .map { it.id ?: "" }
             .toSet()
-
+    
+        // userA foi passageiro ACTIVO numa viagem passada de userB
         val aWasPassengerOfB = reservationRepository
-            .findByPassengerId(userAId)
-            .any { it.rideId in ridesAsDriverB }
-
+            .findByPassengerIdAndStatus(userAId, "ACTIVE")  // ← só reservas activas
+            .any { it.rideId in pastRidesAsDriverB }
+    
         return aWasPassengerOfB
     }
 

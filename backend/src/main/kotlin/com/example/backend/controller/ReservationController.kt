@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import com.example.backend.dto.*
 
+
 @RestController
 @RequestMapping("/rides")
 @CrossOrigin(origins = ["*"])
@@ -37,9 +38,10 @@ class ReservationController(private val reservationService: ReservationService) 
     @GetMapping("/{rideId}/reservations/user/{passengerId}")
     fun getUserReservation(
         @PathVariable rideId: String,
-        @PathVariable passengerId: String
+        @PathVariable passengerId: String,
+        @RequestParam(required = false, defaultValue = "") occurrenceDate: String
     ): ResponseEntity<ReservationResponse> {
-        val r = reservationService.getUserReservationForRide(rideId, passengerId)
+        val r = reservationService.getUserReservationForRide(rideId, passengerId, occurrenceDate)
         return if (r != null) ResponseEntity.ok(r) else ResponseEntity.notFound().build()
     }
 
@@ -91,6 +93,16 @@ class ReservationController(private val reservationService: ReservationService) 
         } catch (e: Exception) {
             ResponseEntity.ok(ConfirmAttendanceResponse(false, e.message ?: "Erro"))
         }
+    }
+
+    @GetMapping("/{rideId}/occurrences")
+    fun getOccurrences(
+        @PathVariable rideId: String,
+        @RequestParam driverUserId: String
+    ): ResponseEntity<Map<String, List<PassengerAttendanceDto>>> = try {
+        ResponseEntity.ok(reservationService.getOccurrencesForRide(rideId, driverUserId))
+    } catch (e: Exception) {
+        ResponseEntity.badRequest().build()
     }
 
 }

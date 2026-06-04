@@ -21,6 +21,8 @@ data class PassengerUiState(
 
 data class RideAttendanceState(
     val passengers: List<PassengerUiState> = emptyList(),
+    val occurrences: Map<String, List<PassengerUiState>> = emptyMap(),
+    val isRecurring: Boolean = false,
     val isLoading: Boolean = true,
     val errorMessage: String? = null
 )
@@ -35,18 +37,43 @@ class RideAttendanceViewModel : ViewModel() {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, errorMessage = null)
             try {
-                val passengers = RetrofitClient.reservationApi.getActivePassengers(rideId, driverUserId)
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    passengers = passengers.map {
-                        PassengerUiState(
-                            reservationId = it.reservationId,
-                            passengerName = it.passengerName,
-                            attended = it.attended
-                        )
+                val occurrencesMap = RetrofitClient.reservationApi.getOccurrences(rideId, driverUserId)
+                android.util.Log.d("RideAttendance", "occurrencesMap: $occurrencesMap")
+
+                // é recorrente se tiver pelo menos uma chave não vazia
+                val isRecurring = occurrencesMap.keys.any { it.isNotBlank() }
+
+                if (!isRecurring) {
+                    val passengers = RetrofitClient.reservationApi.getActivePassengers(rideId, driverUserId)
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        isRecurring = false,
+                        passengers = passengers.map {
+                            PassengerUiState(
+                                reservationId = it.reservationId,
+                                passengerName = it.passengerName,
+                                attended = it.attended
+                            )
+                        }
+                    )
+                } else {
+                    val occurrences = occurrencesMap.mapValues { (_, passengers) ->
+                        passengers.map {
+                            PassengerUiState(
+                                reservationId = it.reservationId,
+                                passengerName = it.passengerName,
+                                attended = it.attended
+                            )
+                        }
                     }
-                )
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        isRecurring = true,
+                        occurrences = occurrences
+                    )
+                }
             } catch (e: Exception) {
+                android.util.Log.e("RideAttendance", "Erro: ${e.message}")
                 _state.value = _state.value.copy(
                     isLoading = false,
                     errorMessage = "Erro ao carregar passageiros"
@@ -56,22 +83,60 @@ class RideAttendanceViewModel : ViewModel() {
     }
 
     fun updatePin(reservationId: String, pin: String) {
-        _state.value = _state.value.copy(
-            passengers = _state.value.passengers.map { p ->
-                if (p.reservationId == reservationId) p.copy(pinInput = pin, error = null) else p
-            }
-        )
+        if (_state.value.isRecurring) {
+            _state.value = _state.value.copy(
+                occurrences = _state.value.occurrences.mapValues { (_, passengers) ->
+                    passengers.map { p ->
+                        if (p.reservationId == reservationId) p.copy(pinInput = pin, error = null) else p
+                    }
+                }
+            )
+        } else {
+            _state.value = _state.value.copy(
+                passengers = _state.value.passengers.map { p ->
+                    if (p.reservationId == reservationId) p.copy(pinInput = pin, error = null) else p
+                }
+            )
+        }
     }
+
 
     fun confirmAttendance(rideId: String, reservationId: String) {
         val driverUserId = UserSession.userId ?: return
-        val passenger = _state.value.passengers.find { it.reservationId == reservationId } ?: return
 
-        _state.value = _state.value.copy(
-            passengers = _state.value.passengers.map { p ->
-                if (p.reservationId == reservationId) p.copy(isConfirming = true, error = null) else p
+        // procura o passageiro em passengers ou em occurrences
+        val passenger = if (_state.value.isRecurring) {
+            _state.value.occurrences.values.flatten().find { it.reservationId == reservationId }
+        } else {
+            _state.value.passengers.find { it.reservationId == reservationId }
+        } ?: return
+
+        // marca como a confirmar
+        fun updateConfirming(confirming: Boolean, error: String? = null, success: Boolean = false) {
+            if (_state.value.isRecurring) {
+                _state.value = _state.value.copy(
+                    occurrences = _state.value.occurrences.mapValues { (_, passengers) ->
+                        passengers.map { p ->
+                            if (p.reservationId == reservationId) {
+                                if (success) p.copy(attended = true, isConfirming = false, pinInput = "")
+                                else p.copy(isConfirming = confirming, error = error)
+                            } else p
+                        }
+                    }
+                )
+            } else {
+                _state.value = _state.value.copy(
+                    passengers = _state.value.passengers.map { p ->
+                        if (p.reservationId == reservationId) {
+                            if (success) p.copy(attended = true, isConfirming = false, pinInput = "")
+                            else p.copy(isConfirming = confirming, error = error)
+                        } else p
+                    }
+                )
             }
-        )
+        }
+
+        updateConfirming(true)
 
         viewModelScope.launch {
             try {
@@ -80,24 +145,13 @@ class RideAttendanceViewModel : ViewModel() {
                     reservationId,
                     ConfirmAttendanceRequest(driverUserId, passenger.pinInput)
                 )
-                _state.value = _state.value.copy(
-                    passengers = _state.value.passengers.map { p ->
-                        if (p.reservationId == reservationId) {
-                            if (response.success)
-                                p.copy(attended = true, isConfirming = false, pinInput = "")
-                            else
-                                p.copy(isConfirming = false, error = response.message)
-                        } else p
-                    }
-                )
+                if (response.success) {
+                    updateConfirming(false, success = true)
+                } else {
+                    updateConfirming(false, error = response.message)
+                }
             } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    passengers = _state.value.passengers.map { p ->
-                        if (p.reservationId == reservationId)
-                            p.copy(isConfirming = false, error = "Erro de ligação")
-                        else p
-                    }
-                )
+                updateConfirming(false, error = "Erro de ligação")
             }
         }
     }

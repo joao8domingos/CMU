@@ -71,6 +71,12 @@ fun PassengerReservationCard(
                     )
                     Text("💶 ${reservation.amountPaid}€", style = MaterialTheme.typography.bodySmall)
                     Text("📅 ${reservation.createdAt}", style = MaterialTheme.typography.bodySmall)
+
+                    if (reservation.occurrenceDate.isNotBlank()) {
+                        Text("🗓 Occurrence: ${reservation.occurrenceDate}",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+
                     Text(
                         text = when (reservation.status) {
                             "ACTIVE" -> "● Ativa"

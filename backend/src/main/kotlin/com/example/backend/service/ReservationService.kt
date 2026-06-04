@@ -17,6 +17,7 @@ class ReservationService(
     private val rideRepository: RideRepository,
     private val userRepository: UserRepository
 ) {
+    /* 
     fun createReservation(rideId: String, request: CreateReservationRequest): ReservationResponse {
         val ride = rideRepository.findById(rideId)
             .orElseThrow { RuntimeException("Viagem não encontrada") }
@@ -64,6 +65,72 @@ class ReservationService(
         rideRepository.save(ride.copy(version = ride.version + 1))
         return toResponse(reservation)
     }
+    */
+
+
+
+    fun createReservation(rideId: String, request: CreateReservationRequest): ReservationResponse {
+        val ride = rideRepository.findById(rideId).orElseThrow { RuntimeException("Viagem não encontrada") }
+    
+        // para viagens recorrentes, verificar duplicado por (rideId, passengerId, occurrenceDate)
+        val existing = if (ride.recurrence != "NONE" && request.occurrenceDate.isNotBlank()) {
+            reservationRepository.findByRideIdAndPassengerIdAndStatusAndOccurrenceDate(
+                rideId, request.passengerId, "ACTIVE", request.occurrenceDate
+            )
+        } else {
+            reservationRepository.findByRideIdAndPassengerIdAndStatus(
+                rideId, request.passengerId, "ACTIVE"
+            )
+        }
+        if (existing != null)
+            throw RuntimeException("Já tens uma reserva para esta ocorrência")
+    
+        // contar lugares apenas para aquela ocorrência
+        val activeCount = if (ride.recurrence != "NONE" && request.occurrenceDate.isNotBlank()) {
+            reservationRepository.countByRideIdAndStatusAndOccurrenceDate(
+                rideId, "ACTIVE", request.occurrenceDate
+            )
+        } else {
+            reservationRepository.countByRideIdAndStatus(rideId, "ACTIVE")
+        }
+        if (activeCount >= ride.capacity)
+            throw RuntimeException("Sem lugares disponíveis")
+    
+        val passenger = userRepository.findById(request.passengerId)
+            .orElseThrow { RuntimeException("Utilizador não encontrado") }
+        if (passenger.isBlocked)
+            throw RuntimeException("Conta suspensa.")
+        if (passenger.balance < ride.cost)
+            throw RuntimeException("Saldo insuficiente")
+        if (ride.driverUserId == request.passengerId)
+            throw RuntimeException("Não podes reservar a tua própria viagem")
+    
+        userRepository.save(passenger.copy(balance = passenger.balance - ride.cost))
+        val driver = userRepository.findById(ride.driverUserId)
+            .orElseThrow { RuntimeException("Condutor não encontrado") }
+        userRepository.save(driver.copy(balance = driver.balance + ride.cost))
+    
+        val pin = (100000..999999).random().toString()
+    
+        val reservation = reservationRepository.save(
+            Reservation(
+                rideId = rideId,
+                passengerId = request.passengerId,
+                weatherCondition = request.weatherCondition,
+                status = "ACTIVE",
+                amountPaid = ride.cost,
+                createdAt = SimpleDateFormat("dd/MM/yyyy HH:mm").format(Date()),
+                confirmationPin = pin,
+                occurrenceDate = request.occurrenceDate  // ← guardar
+            )
+        )
+        rideRepository.save(ride.copy(version = ride.version + 1))
+        return toResponse(reservation)
+    }
+
+
+
+
 
     fun cancelReservation(reservationId: String, passengerId: String, weatherCancellation: Boolean = false): ReservationResponse {
         val reservation = reservationRepository.findById(reservationId)
@@ -92,9 +159,16 @@ class ReservationService(
         return toResponse(reservationRepository.save(reservation.copy(status = "CANCELLED")))
     }
 
-    fun getUserReservationForRide(rideId: String, passengerId: String): ReservationResponse? =
-        reservationRepository.findByRideIdAndPassengerIdAndStatus(rideId, passengerId, "ACTIVE")
-            ?.let { toResponse(it) }
+    fun getUserReservationForRide(rideId: String, passengerId: String, occurrenceDate: String = ""): ReservationResponse? {
+        return if (occurrenceDate.isNotBlank()) {
+            reservationRepository.findByRideIdAndPassengerIdAndStatusAndOccurrenceDate(
+                rideId, passengerId, "ACTIVE", occurrenceDate
+            )?.let { toResponse(it) }
+        } else {
+            reservationRepository.findByRideIdAndPassengerIdAndStatus(rideId, passengerId, "ACTIVE")
+                ?.let { toResponse(it) }
+        }
+    }
 
     fun getReservationsByPassengerPaged(passengerId: String, page: Int, size: Int): List<ReservationResponse> {
         val allRides = reservationRepository.findByPassengerId(passengerId).sortedByDescending { it.id }
@@ -182,8 +256,34 @@ class ReservationService(
         amountPaid = r.amountPaid,
         createdAt = r.createdAt,
         confirmationPin = r.confirmationPin,    
-        attended = r.attended
+        attended = r.attended,
+        occurrenceDate = r.occurrenceDate
     )
+
+
+    fun getOccurrencesForRide(rideId: String, driverUserId: String): Map<String, List<PassengerAttendanceDto>> {
+        val ride = rideRepository.findById(rideId)
+            .orElseThrow { RuntimeException("Viagem não encontrada") }
+        if (ride.driverUserId != driverUserId)
+            throw RuntimeException("Não autorizado")
+    
+        val allReservations = reservationRepository.findByRideIdAndStatus(rideId, "ACTIVE")
+    
+        return allReservations
+            .filter { it.occurrenceDate != null } 
+            .groupBy { it.occurrenceDate!! } // O '!!' avisa o Kotlin que aqui a data nunca será nula
+            .mapValues { (_, reservations) ->
+                reservations.map { reservation ->
+                    val passenger = userRepository.findById(reservation.passengerId).orElse(null)
+                    PassengerAttendanceDto(
+                        reservationId = reservation.id ?: "",
+                        passengerId = reservation.passengerId,
+                        passengerName = passenger?.name ?: "Desconhecido",
+                        attended = reservation.attended
+                    )
+                }
+            }
+    }
 
 
 }

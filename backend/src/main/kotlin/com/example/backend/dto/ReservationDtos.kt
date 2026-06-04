@@ -2,7 +2,8 @@ package com.example.backend.dto
 
 data class CreateReservationRequest(
     val passengerId: String,
-    val weatherCondition: String = "NONE"
+    val weatherCondition: String = "NONE",
+    val occurrenceDate: String = ""
 )
 
 data class ReservationResponse(
@@ -15,6 +16,7 @@ data class ReservationResponse(
     val createdAt: String,
     val confirmationPin: String,        
     val attended: Boolean?,
+    val occurrenceDate: String = ""
 )
 
 

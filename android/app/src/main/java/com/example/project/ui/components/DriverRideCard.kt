@@ -52,10 +52,20 @@ fun DriverRideCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text("📅 ${ride.departureTime}", style = MaterialTheme.typography.bodySmall)
-            Text(
-                "💶 ${ride.cost}€ · ${ride.availableSeats}/${ride.capacity} lugares",
-                style = MaterialTheme.typography.bodySmall
-            )
+
+            if (ride.recurrence == "NONE") {
+                Text(
+                    "💶 ${ride.cost}€ · ${ride.availableSeats}/${ride.capacity} lugares",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            else {
+                Text(
+                    "💶 ${ride.cost}€",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             if (ride.recurrence != "NONE") {
                 Text(
                     "🔁 ${ride.recurrence.lowercase().replaceFirstChar { it.uppercase() }}",
