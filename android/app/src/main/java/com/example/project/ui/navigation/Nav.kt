@@ -151,7 +151,10 @@ fun AppNavigation() {
             )
         }
 
+
+
         composable(Screen.Account.route) {
+            val ownProfileViewModel: ProfileViewModel = viewModel(key = "own_profile_viewmodel")
             ProfileScreen(
                 userId = authViewModel.currentUserId ?: "",
                 isOwnProfile = true,
@@ -165,14 +168,16 @@ fun AppNavigation() {
                 },
                 onSettingsClick = { navController.navigate(Screen.Settings.route) },
                 onAddVehicleClick = { navController.navigate(Screen.AddVehicle.route) },
-                profileViewModel = profileViewModel
+                profileViewModel = ownProfileViewModel
             )
         }
 
+
         composable(Screen.AddVehicle.route) {
+            val ownProfileViewModel: ProfileViewModel = viewModel(key = "own_profile_viewmodel")
             AddVehicle(
                 userId = authViewModel.currentUserId ?: "",
-                viewModel = profileViewModel,
+                viewModel = ownProfileViewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }

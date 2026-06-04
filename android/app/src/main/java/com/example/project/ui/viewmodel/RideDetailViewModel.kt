@@ -1,16 +1,16 @@
-
-
 package com.example.project.ui.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.project.data.model.*
 import com.example.project.data.remote.RetrofitClient
+import com.example.project.workers.WeatherCheckWorker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlin.math.*
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -43,7 +43,7 @@ data class RideDetailState(
     val availableOccurrences: List<String> = emptyList()
 )
 
-class RideDetailViewModel : ViewModel() {
+class RideDetailViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(RideDetailState())
     val state: StateFlow<RideDetailState> = _state.asStateFlow()
@@ -52,33 +52,30 @@ class RideDetailViewModel : ViewModel() {
     private val currentLoadSessionId = java.util.concurrent.atomic.AtomicInteger(0)
 
     fun loadRide(rideId: String, initialDate: String = "") {
-        val userId = com.example.project.data.model.UserSession.userId ?: return
+        val userId = UserSession.userId ?: return
         val sessionId = currentLoadSessionId.incrementAndGet()
         loadCount.set(0)
 
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
             try {
-                val rideRaw = RetrofitClient.rideApi.getRideById(rideId)
+                val rideRaw     = RetrofitClient.rideApi.getRideById(rideId)
                 val occurrences = generateOccurrences(rideRaw.departureTime, rideRaw.recurrence)
 
-                // usa a data pesquisada se for válida, senão usa a primeira ocorrência
-                val selectedDate = if (initialDate.isNotBlank() && occurrences.contains(initialDate)) {
+                val selectedDate = if (initialDate.isNotBlank() && occurrences.contains(initialDate))
                     initialDate
-                } else {
+                else
                     occurrences.firstOrNull() ?: ""
-                }
 
-                val ride = if (selectedDate.isNotBlank() && rideRaw.recurrence != "NONE") {
+                val ride = if (selectedDate.isNotBlank() && rideRaw.recurrence != "NONE")
                     RetrofitClient.rideApi.getRideById(rideId, selectedDate)
-                } else {
+                else
                     rideRaw
-                }
 
                 if (currentLoadSessionId.get() != sessionId) return@launch
 
                 _state.value = _state.value.copy(
-                    ride = ride,
+                    ride                 = ride,
                     availableOccurrences = occurrences,
                     selectedOccurrenceDate = selectedDate
                 )
@@ -94,7 +91,7 @@ class RideDetailViewModel : ViewModel() {
             } catch (e: Exception) {
                 if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(
-                    isLoading = false,
+                    isLoading    = false,
                     errorMessage = "Erro ao carregar viagem"
                 )
             }
@@ -102,25 +99,20 @@ class RideDetailViewModel : ViewModel() {
     }
 
     fun generateOccurrences(departureTime: String, recurrence: String): List<String> {
-        if (recurrence == "NONE")
-            return emptyList()
-
-        val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+        if (recurrence == "NONE") return emptyList()
+        val sdf     = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         val fullSdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-        val start = fullSdf.parse(departureTime) ?: return emptyList()
-        val cal = Calendar.getInstance()
-
+        val start   = fullSdf.parse(departureTime) ?: return emptyList()
+        val cal     = Calendar.getInstance()
         cal.time = start
-        // garante que começa numa data futura
         while (!cal.time.after(Date())) {
             when (recurrence) {
                 "DAILY"  -> cal.add(Calendar.DAY_OF_YEAR, 1)
                 "WEEKLY" -> cal.add(Calendar.WEEK_OF_YEAR, 1)
             }
         }
-
         val result = mutableListOf<String>()
-        repeat(14) {  // mostra as próximas 14 ocorrências
+        repeat(14) {
             result.add(sdf.format(cal.time))
             when (recurrence) {
                 "DAILY"  -> cal.add(Calendar.DAY_OF_YEAR, 1)
@@ -131,23 +123,16 @@ class RideDetailViewModel : ViewModel() {
     }
 
     fun setOccurrenceDate(date: String) {
-        _state.value = _state.value.copy(
-            selectedOccurrenceDate = date,
-            userReservation = null
-        )
+        _state.value = _state.value.copy(selectedOccurrenceDate = date, userReservation = null)
         val rideId = _state.value.ride?.id ?: return
         val userId = UserSession.userId ?: return
         viewModelScope.launch {
             try {
-                // actualiza lugares para a nova data
                 val ride = RetrofitClient.rideApi.getRideById(rideId, date)
                 _state.value = _state.value.copy(ride = ride)
             } catch (_: Exception) {}
             try {
-                // verifica reserva para a nova data
-                val reservation = RetrofitClient.reservationApi.getUserReservation(
-                    rideId, userId, date
-                )
+                val reservation = RetrofitClient.reservationApi.getUserReservation(rideId, userId, date)
                 _state.value = _state.value.copy(userReservation = reservation)
             } catch (_: Exception) {
                 _state.value = _state.value.copy(userReservation = null)
@@ -175,20 +160,45 @@ class RideDetailViewModel : ViewModel() {
         }
     }
 
-    private fun loadUserReservation(rideId: String, userId: String, sessionId: Int, occurrenceDate: String = "") {
+    private fun loadUserReservation(
+        rideId: String,
+        userId: String,
+        sessionId: Int,
+        occurrenceDate: String = ""
+    ) {
         viewModelScope.launch {
             try {
                 val reservation = RetrofitClient.reservationApi.getUserReservation(
                     rideId, userId, occurrenceDate
                 )
                 if (currentLoadSessionId.get() != sessionId) return@launch
+
                 _state.value = _state.value.copy(userReservation = reservation)
-                val condition = WeatherCondition.entries.find { it.value == reservation.weatherCondition }
-                    ?: WeatherCondition.NONE
+                val condition = WeatherCondition.entries
+                    .find { it.value == reservation.weatherCondition } ?: WeatherCondition.NONE
                 _state.value = _state.value.copy(selectedCondition = condition)
-            } catch (_: Exception) {
-                // 404 = sem reserva
-            }
+
+                // NOVO: verificar se o WeatherCheckWorker já detectou violação
+                // persistida nas SharedPreferences — cobre o caso offline
+                val notifiedPrefs = getApplication<Application>()
+                    .getSharedPreferences(WeatherCheckWorker.PREFS_NOTIFIED, Context.MODE_PRIVATE)
+                val workerDetectedViolation = notifiedPrefs
+                    .getBoolean(WeatherCheckWorker.conditionViolatedKey(reservation.id), false)
+
+                if (workerDetectedViolation) {
+                    val msg = when (reservation.weatherCondition) {
+                        "ONLY_IF_RAIN"    ->
+                            "⚠️ Não está prevista chuva. A tua reserva requer chuva para se manter."
+                        "ONLY_IF_NO_RAIN" ->
+                            "⚠️ Está prevista chuva. A tua reserva requer tempo seco para se manter."
+                        else -> ""
+                    }
+                    _state.value = _state.value.copy(
+                        conditionViolated          = true,
+                        conditionViolationMessage  = msg
+                    )
+                }
+            } catch (_: Exception) { }
             if (currentLoadSessionId.get() == sessionId) checkLoadingComplete(sessionId)
         }
     }
@@ -208,18 +218,18 @@ class RideDetailViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val response = RetrofitClient.weatherApi.getForecast(
-                    latitude = ride.departureLat,
+                    latitude  = ride.departureLat,
                     longitude = ride.departureLng
                 )
                 val targetDate = convertToIsoDate(ride.departureTime.substringBefore(" ").trim())
                 val idx = response.daily.time.indexOf(targetDate).takeIf { it >= 0 } ?: 0
 
                 val dayWeather = DayWeather(
-                    date = response.daily.time.getOrElse(idx) { "" },
+                    date                    = response.daily.time.getOrElse(idx) { "" },
                     precipitationProbability = response.daily.precipitation_probability_max.getOrElse(idx) { 0 } ?: 0,
-                    weatherCode = response.daily.weathercode.getOrElse(idx) { 0 } ?: 0,
-                    tempMax = response.daily.temperature_2m_max.getOrElse(idx) { 0.0 } ?: 0.0,
-                    tempMin = response.daily.temperature_2m_min.getOrElse(idx) { 0.0 } ?: 0.0
+                    weatherCode             = response.daily.weathercode.getOrElse(idx) { 0 } ?: 0,
+                    tempMax                 = response.daily.temperature_2m_max.getOrElse(idx) { 0.0 } ?: 0.0,
+                    tempMin                 = response.daily.temperature_2m_min.getOrElse(idx) { 0.0 } ?: 0.0
                 )
 
                 val rainCodes = setOf(51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99)
@@ -229,8 +239,8 @@ class RideDetailViewModel : ViewModel() {
                 if (currentLoadSessionId.get() != sessionId) return@launch
                 _state.value = _state.value.copy(
                     weatherForecast = dayWeather,
-                    isRaining = isRaining,
-                    weatherLoaded = true
+                    isRaining       = isRaining,
+                    weatherLoaded   = true
                 )
                 checkWeatherConditionViolation()
             } catch (_: Exception) {
@@ -250,9 +260,9 @@ class RideDetailViewModel : ViewModel() {
 
     private fun checkWeatherConditionViolation() {
         val reservation = _state.value.userReservation ?: return
-        val isRaining = _state.value.isRaining
+        val isRaining   = _state.value.isRaining
         val (violated, message) = when (reservation.weatherCondition) {
-            "ONLY_IF_RAIN" -> if (!isRaining)
+            "ONLY_IF_RAIN"    -> if (!isRaining)
                 true to "⚠️ Não está prevista chuva. A tua reserva requer chuva para se manter."
             else false to ""
             "ONLY_IF_NO_RAIN" -> if (isRaining)
@@ -261,7 +271,7 @@ class RideDetailViewModel : ViewModel() {
             else -> false to ""
         }
         _state.value = _state.value.copy(
-            conditionViolated = violated,
+            conditionViolated         = violated,
             conditionViolationMessage = message
         )
     }
@@ -271,35 +281,34 @@ class RideDetailViewModel : ViewModel() {
     }
 
     fun reserve() {
-        val userId = com.example.project.data.model.UserSession.userId ?: return
-        val ride = _state.value.ride ?: return
+        val userId = UserSession.userId ?: return
+        val ride   = _state.value.ride ?: return
         viewModelScope.launch {
             _state.value = _state.value.copy(isReserving = true, errorMessage = null)
             try {
                 val reservation = RetrofitClient.reservationApi.createReservation(
                     ride.id,
                     CreateReservationRequest(
-                        passengerId = userId,
+                        passengerId     = userId,
                         weatherCondition = _state.value.selectedCondition.value,
-                        occurrenceDate = if (ride.recurrence != "NONE")
-                            _state.value.selectedOccurrenceDate
-                        else ""
+                        occurrenceDate  = if (ride.recurrence != "NONE")
+                            _state.value.selectedOccurrenceDate else ""
                     )
                 )
                 val newBalance = _state.value.userBalance - ride.cost
                 _state.value = _state.value.copy(
-                    isReserving = false,
-                    userReservation = reservation,
-                    userBalance = newBalance,
-                    successMessage = "Reserva efetuada com sucesso!",
-                    ride = _state.value.ride?.copy(
+                    isReserving      = false,
+                    userReservation  = reservation,
+                    userBalance      = newBalance,
+                    successMessage   = "Reserva efetuada com sucesso!",
+                    ride             = _state.value.ride?.copy(
                         availableSeats = (_state.value.ride!!.availableSeats - 1).coerceAtLeast(0)
                     )
                 )
                 checkWeatherConditionViolation()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
-                    isReserving = false,
+                    isReserving  = false,
                     errorMessage = "Erro ao reservar. Verifica o teu saldo ou a disponibilidade."
                 )
             }
@@ -307,28 +316,27 @@ class RideDetailViewModel : ViewModel() {
     }
 
     fun cancelReservation() {
-        val userId = com.example.project.data.model.UserSession.userId ?: return
-        val ride = _state.value.ride ?: return
+        val userId      = UserSession.userId ?: return
+        val ride        = _state.value.ride ?: return
         val reservation = _state.value.userReservation ?: return
         viewModelScope.launch {
             _state.value = _state.value.copy(isCancelling = true, errorMessage = null)
             try {
                 RetrofitClient.reservationApi.cancelReservation(
-                    rideId = ride.id,
-                    reservationId = reservation.id,
-                    passengerId = userId,
-                    weatherCancellation = _state.value.conditionViolated
+                    rideId              = ride.id,
+                    reservationId       = reservation.id,
+                    passengerId         = userId,
+                    weatherCancellation = _state.value.conditionViolated // sem alteração
                 )
-                // Usa o sessionId atual para não interferir com uma navegação entretanto
                 loadUserBalance(userId, currentLoadSessionId.get())
                 _state.value = _state.value.copy(
-                    isCancelling = false,
-                    userReservation = null,
-                    conditionViolated = false,
+                    isCancelling              = false,
+                    userReservation           = null,
+                    conditionViolated         = false,
                     conditionViolationMessage = "",
-                    successMessage = "Reserva cancelada.",
+                    successMessage            = "Reserva cancelada.",
                     ride = _state.value.ride?.copy(
-                        availableSeats = (_state.value.ride!!.availableSeats + 1)
+                        availableSeats = _state.value.ride!!.availableSeats + 1
                     )
                 )
             } catch (e: Exception) {
@@ -345,35 +353,35 @@ class RideDetailViewModel : ViewModel() {
     }
 
     fun getWeatherDescription(weatherCode: Int): String = when (weatherCode) {
-        0 -> "Céu limpo"
-        1 -> "Maioritariamente limpo"
-        2 -> "Parcialmente nublado"
-        3 -> "Nublado"
+        0    -> "Céu limpo"
+        1    -> "Maioritariamente limpo"
+        2    -> "Parcialmente nublado"
+        3    -> "Nublado"
         45, 48 -> "Nevoeiro"
-        51 -> "Chuvisco fraco"; 53 -> "Chuvisco moderado"; 55 -> "Chuvisco intenso"
+        51   -> "Chuvisco fraco";  53 -> "Chuvisco moderado"; 55 -> "Chuvisco intenso"
         56, 57 -> "Chuvisco gelado"
-        61 -> "Chuva fraca"; 63 -> "Chuva moderada"; 65 -> "Chuva forte"
+        61   -> "Chuva fraca";     63 -> "Chuva moderada";    65 -> "Chuva forte"
         66, 67 -> "Chuva gelada"
-        71 -> "Neve fraca"; 73 -> "Neve moderada"; 75 -> "Neve forte"
-        77 -> "Granizo"
-        80 -> "Aguaceiros fracos"; 81 -> "Aguaceiros moderados"; 82 -> "Aguaceiros fortes"
+        71   -> "Neve fraca";      73 -> "Neve moderada";     75 -> "Neve forte"
+        77   -> "Granizo"
+        80   -> "Aguaceiros fracos"; 81 -> "Aguaceiros moderados"; 82 -> "Aguaceiros fortes"
         85, 86 -> "Aguaceiros de neve"
-        95 -> "Trovoada"
+        95   -> "Trovoada"
         96, 99 -> "Trovoada com granizo"
         else -> "Sem dados"
     }
 
     fun getWeatherEmoji(weatherCode: Int): String = when (weatherCode) {
-        0 -> "☀️"
-        1, 2 -> "🌤️"
-        3 -> "☁️"
-        45, 48 -> "🌫️"
+        0        -> "☀️"
+        1, 2     -> "🌤️"
+        3        -> "☁️"
+        45, 48   -> "🌫️"
         in 51..67 -> "🌧️"
         in 71..77 -> "🌨️"
         in 80..82 -> "🌧️"
-        85, 86 -> "🌨️"
+        85, 86   -> "🌨️"
         95, 96, 99 -> "⛈️"
-        else -> "🌤️"
+        else     -> "🌤️"
     }
 
     private fun convertToIsoDate(ddmmyyyy: String): String = try {

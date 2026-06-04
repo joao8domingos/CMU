@@ -144,7 +144,11 @@ class ReservationService(
             .orElseThrow { RuntimeException("Viagem não encontrada") }
 
 
-        val shouldRefund = weatherCancellation || isWithinCancellationDeadline(ride.departureTime, ride.cancellationDeadlineHours)
+        //val shouldRefund = weatherCancellation || isWithinCancellationDeadline(ride.departureTime, ride.cancellationDeadlineHours)
+        val isWeatherEligible = reservation.weatherCondition != "NONE"
+        val shouldRefund = (weatherCancellation && isWeatherEligible)
+                || isWithinCancellationDeadline(ride.departureTime, ride.cancellationDeadlineHours)
+
 
         if (shouldRefund) {
             val passenger = userRepository.findById(passengerId)
