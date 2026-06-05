@@ -21,13 +21,15 @@ import com.example.project.ui.viewmodel.MyRidesViewModel
 import com.example.project.ui.components.PassengerReservationCard
 import com.example.project.R
 
+
 @Composable
 fun PassengerReservationsList(
     reservations: List<ReservationResponse>,
     isLoading: Boolean,
     hasMore: Boolean,
     onLoadMore: () -> Unit,
-    onCancel: (rideId: String, reservationId: String) -> Unit
+    rideInfoMap: Map<String, RideResponse> = emptyMap(),
+    onCancel: (rideId: String, reservationId: String, weatherCondition: String) -> Unit
 ) {
 
     val listState = rememberLazyListState()
@@ -61,7 +63,8 @@ fun PassengerReservationsList(
         items(reservations, key = { it.id }) { reservation ->
             PassengerReservationCard(
                 reservation = reservation,
-                onCancel = { onCancel(reservation.rideId, reservation.id) }
+                rideInfo = rideInfoMap[reservation.rideId],
+                onCancel = { onCancel(reservation.rideId, reservation.id, reservation.weatherCondition) }
                 )
         }
 

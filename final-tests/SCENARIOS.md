@@ -179,7 +179,7 @@ balance, driver logged in.
 
 Tap "Criar Viagem". The Create Ride screen appears with sections for route,
 schedule, vehicle, conditions, and notes. Tap the departure field. A map dialog
-appears centred on Lisbon with a search bar. Search for "Marquês de Pombal,
+appears centred on Lisbon with a search bar. Search for "Avenida da Liberdade,
 Lisboa", confirm the marker, and tap "Confirmar". The field updates with the
 address. Repeat for the arrival field with "Belém, Lisboa".
 
@@ -189,7 +189,7 @@ arrival (31/12/2026 09:30). Fill in plate "AA-00-BB", cost 5, capacity 3. Tap
 
 Log out and log in as the passenger. Tap "Procurar Viagem". The Search screen
 appears with a filter panel and a Google Map. Tap the departure field, search
-for "Marquês de Pombal, Lisboa", and confirm. Tap "Pesquisar viagens". The
+for "Avenida da Liberdade, Lisboa", and confirm. Tap "Pesquisar viagens". The
 filter collapses and "1 viagens encontradas" appears below the map. A blue
 marker appears on the map at the departure location. A ride card shows the
 route, time, €5.00 cost badge, and capacity.
@@ -240,9 +240,151 @@ Navigate to "As minhas Viagens" → "🧍 Passageiro". The reservation card
 appears. Tap "Ver PIN de confirmação". A dialog shows a 6-digit PIN in large
 bold text with the instruction to show it to the driver. Tap "Fechar".
 
-If the forecast shows rain and the condition is "Só viajo se não chover", a red
-warning card appears on the ride detail screen: "⚠️ Está prevista chuva. A tua
-reserva requer tempo seco para se manter." Tap "Cancelar Reserva". The
-reservation disappears, the balance returns to €50.00, and a "Reserva
-cancelada." message appears briefly. The cancellation is free regardless of the
+Tap "Cancelar Reserva". The reservation disappears, 
+the balance returns to €50.00. The cancellation is free regardless of the
 deadline because the weather condition was violated.
+
+
+### T5 — Rating a Driver After a Shared Ride
+**Requirements:** A past ride exists (departure date already passed) where the
+passenger has an active reservation. Both driver and passenger accounts
+available.
+
+Log in as the passenger. Tap the person icon and navigate to "As minhas
+Viagens" → "🧍 Passageiro". The reservation card for the past ride appears with
+status "● Ativa" and the route and departure time visible. Navigate back to the
+main menu and tap "Users". Search for the driver's username. Tap the driver's
+card. The driver's profile screen appears.
+
+Scroll down to the "🚗 Avaliações como Condutor" section. An "Avaliar como
+condutor" button appears at the bottom of the section (visible only because a
+shared past ride exists). Tap it. A dialog appears with a star slider (default
+5) and a comment field. Drag the slider to 4 stars and type "Pontual e
+simpático". Tap "Submeter". The dialog closes and the driver's rating histogram
+updates to show 1 rating at 4 stars.
+
+Attempt to rate the driver a second time by tapping "Avaliar como condutor"
+again. Submit a different star count. The histogram total stays at 1 (overwrite
+semantics — the previous rating is replaced, not duplicated).
+
+**Expected observable behaviour:**
+- Rating button only visible after a shared past ride
+- First rating updates the histogram immediately
+- Second rating replaces the first — total count remains 1
+
+---
+
+### T6 — Reporting a User
+**Requirements:** Two accounts that have shared a past ride (driver and
+passenger). Backend running.
+
+Log in as the passenger. Navigate to the driver's profile via "Users" search.
+Scroll to the bottom of the profile. A red "Reportar utilizador" button appears
+(visible because a shared past ride exists). Tap it. A dialog appears with five
+report reasons: "Rota falsa", "Não apareceu", "Comportamento inadequado",
+"Conta falsa", "Problema de pagamento". Select "Não apareceu" and tap
+"Denunciar". The dialog closes without error.
+
+Tap "Reportar utilizador" again. The dialog now shows only four reasons — "Não
+apareceu" is absent because it was already filed (duplicate prevention). Select
+"Comportamento inadequado" and tap "Denunciar". The dialog closes.
+
+Log out and log in as the driver. Navigate to the own profile (person icon in
+top-right). A discrete amber warning banner appears at the top of the profile:
+"A tua conta recebeu algumas denúncias. Revê o teu comportamento na
+plataforma." The rest of the profile remains unchanged.
+
+**Expected observable behaviour:**
+- Report button absent for users with no shared past ride
+- Already-reported reasons absent from the dialog on repeat visits
+- Warning banner visible only on the reported user's own profile
+
+---
+
+### T7 — Recurring Weekly Ride Booking
+**Requirements:** Driver account and two passenger accounts, all with sufficient
+balance. Backend running.
+
+Log in as the driver. Tap "Criar Viagem". Fill in departure "Marquês de
+Pombal, Lisboa" and arrival "Oriente, Lisboa". Set departure date to next
+Monday (e.g. 08/06/2026), time 08:00, estimated arrival 08:30. In the
+recurrence section select "Semanal". Fill in plate, cost 3, capacity 2. Tap
+"Criar Viagem".
+
+Log out and log in as passenger 1. Search for rides near "Marquês de Pombal,
+Lisboa". The recurring ride appears in results with a "Semanal" badge. Tap the
+ride card. In the Reservation section a dropdown labelled "Date" appears listing
+the next 14 weekly occurrences. Select the first occurrence date (08/06/2026).
+Tap "Reservar e Pagar (€3.00)". The balance decreases by €3.00 and a "Reserva
+ativa" card confirms the booking with the selected occurrence date shown.
+
+Log out and log in as passenger 2. Navigate to the same ride. Select the second
+occurrence date (15/06/2026) from the dropdown. Tap "Reservar e Pagar (€3.00)".
+The booking succeeds. Navigate back and tap the same ride again. Select
+08/06/2026. The available seats counter shows 1 out of 2 (passenger 1 already
+booked that date). Select 15/06/2026. The counter also shows 1 out of 2
+(independent seat count per occurrence).
+
+**Expected observable behaviour:**
+- "Semanal" recurrence badge visible on search results
+- Occurrence date dropdown shows 14 future dates
+- Each occurrence maintains an independent seat counter
+- Both passengers successfully book different occurrences of the same ride
+
+---
+
+### T8 — Pending Operations Screen and Offline Sync with Ride Request
+**Requirements:** Account logged in with sufficient balance. App on main screen.
+
+Disable WiFi and mobile data. The red WiFi-Off icon appears and the "Operações
+Pendentes" button becomes visible. Tap "Pedir Viagem". The Create Ride Request
+screen appears. The location fields are text inputs instead of map pickers (same
+offline adaptation as ride creation). Type "Saldanha, Lisboa" for departure and
+"Cais do Sodré, Lisboa" for arrival. Set date 31/12/2026, time 09:00, tolerance
+15 minutes before and after. Select recurrence "Sem recorrência". Tap "Criar
+Pedido de Viagem". The app returns to the main menu.
+
+Tap "Operações Pendentes". Two cards appear: one orange card labelled "🧍 Pedido
+de Viagem" with the typed addresses, date, and offline creation timestamp. Tap
+the back button to return to the main menu.
+
+Re-enable connectivity. A sync notification appears shortly after. Navigate to
+"As minhas Viagens" → "⏳ Pedidos". The ride request now appears with status
+"● Ativo", confirming the WorkManager successfully propagated the offline
+operation to the server with coordinates resolved via geocoding. The "Operações
+Pendentes" button disappears from the main menu.
+
+**Expected observable behaviour:**
+- Ride request form uses text fields when offline
+- Pending card visible immediately after offline creation
+- After sync: request appears in "Pedidos" tab with correct status
+- "Operações Pendentes" button disappears once queue is empty
+
+---
+
+### T9 — Favourite Departure Location Shortcut
+**Requirements:** Driver account that has previously created at least one ride
+with the favourite departure toggle enabled.
+
+Log in as the driver. Tap "Criar Viagem". Tap the departure field. The map
+picker dialog opens. In the search bar type "Rossio, Lisboa" and tap the search
+icon. The map animates to Rossio and a marker is placed. In the location card
+just below the map picker button, toggle the star icon to yellow (favourite).
+Fill in the remaining fields and create the ride.
+
+Tap "Criar Viagem" again. Tap the departure field. The map picker dialog opens.
+A star icon appears next to the search bar. Tap the star icon. A panel drops
+down listing "⭐ Localizações favoritas" with "Rossio, Lisboa" as an entry. Tap
+the entry. The map animates to Rossio, the marker is placed automatically, and
+the address field below the map is populated — no manual search required. Tap
+"Confirmar".
+
+Repeat the same check in "Pedir Viagem" and "Procurar Viagem". The favourites
+shortcut panel appears in all three location pickers because they share the same
+`SearchLocationPickerDialog` component and all call
+`GET /rides/driver/{userId}/favorites` on load.
+
+**Expected observable behaviour:**
+- Star icon only appears in the picker when at least one favourite exists
+- Tapping a favourite entry populates the map and address field instantly
+- Favourites shortcut available in Create Ride, Create Ride Request, and Search

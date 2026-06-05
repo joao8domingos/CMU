@@ -51,6 +51,7 @@ fun MyRidesScreen(
 
     val cancelError by myRidesViewModel.cancelError.collectAsState()
     val cancelSuccess by myRidesViewModel.cancelSuccess.collectAsState()
+    val rideInfoMap by myRidesViewModel.rideInfoMap.collectAsState()
 
     // carrega a primeira vez
     LaunchedEffect(userId) {
@@ -137,6 +138,7 @@ fun MyRidesScreen(
                     },
                     onConfirmAttendance = onConfirmAttendance
                 )
+                /*
                 1 -> PassengerReservationsList(
                     reservations = passengerReservations,
                     isLoading = passengerLoading,
@@ -144,6 +146,28 @@ fun MyRidesScreen(
                     onLoadMore = { myRidesViewModel.loadPassengerReservations(userId) },
                     onCancel = { rideId, reservationId ->
                         myRidesViewModel.cancelReservation(rideId, reservationId, userId)
+                    }
+                )
+                */
+                /*
+                1 -> PassengerReservationsList(
+                    reservations = passengerReservations,
+                    isLoading = passengerLoading,
+                    hasMore = passengerHasMore,
+                    onLoadMore = { myRidesViewModel.loadPassengerReservations(userId) },
+                    onCancel = { rideId, reservationId, weatherCondition ->
+                        myRidesViewModel.cancelReservation(rideId, reservationId, userId, weatherCondition)
+                    }
+                )
+                */
+                1 -> PassengerReservationsList(
+                    reservations = passengerReservations,
+                    isLoading = passengerLoading,
+                    hasMore = passengerHasMore,
+                    onLoadMore = { myRidesViewModel.loadPassengerReservations(userId) },
+                    rideInfoMap = rideInfoMap,
+                    onCancel = { rideId, reservationId, weatherCondition ->
+                        myRidesViewModel.cancelReservation(rideId, reservationId, userId, weatherCondition)
                     }
                 )
                 2 -> RequestReservationList(

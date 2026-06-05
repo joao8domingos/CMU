@@ -107,6 +107,9 @@ class MyRidesViewModel(application: Application) : AndroidViewModel(application)
     private val _cancelSuccess = MutableStateFlow<String?>(null)
     val cancelSuccess: StateFlow<String?> = _cancelSuccess.asStateFlow()
 
+    private val _rideInfoMap = MutableStateFlow<Map<String, RideResponse>>(emptyMap())
+    val rideInfoMap: StateFlow<Map<String, RideResponse>> = _rideInfoMap.asStateFlow()
+
     fun loadDriverRides(userId: String, reset: Boolean = false) {
         if (_driverLoading.value || (!_driverHasMore.value && !reset))
             return
@@ -146,6 +149,8 @@ class MyRidesViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             _passengerLoading.value = true
             try {
+
+
                 val results = RetrofitClient.reservationApi.getReservationsByPassengerPaged(userId, passengerPage, pageSize)
                 if (results.size < pageSize) _passengerHasMore.value = false
                 
@@ -156,6 +161,18 @@ class MyRidesViewModel(application: Application) : AndroidViewModel(application)
 
                 _passengerReservations.value = if (reset) results else _passengerReservations.value + results
                 passengerPage++
+
+                val rideIds = results.map { it.rideId }.distinct()
+                val rideMap = mutableMapOf<String, RideResponse>()
+                rideIds.forEach { id ->
+                    try {
+                        val ride = RetrofitClient.rideApi.getRideById(id)
+                        rideMap[id] = ride
+                    } catch (_: Exception) {}
+                }
+                _rideInfoMap.value = _rideInfoMap.value + rideMap
+
+
             } catch (e: Exception) {
                 // Offline fallback
                 if (reset) {
@@ -216,11 +233,27 @@ class MyRidesViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /*
     fun cancelReservation(rideId: String, reservationId: String, passengerId: String) {
         viewModelScope.launch {
             try {
                 RetrofitClient.reservationApi.cancelReservation(rideId, reservationId, passengerId)
                 // recarrega as reservas do passageiro
+                loadPassengerReservations(passengerId, reset = true)
+            } catch (e: Exception) {
+                _error_passanger.value = "Erro ao cancelar reserva"
+            }
+        }
+    }
+    */
+
+    fun cancelReservation(rideId: String, reservationId: String, passengerId: String, weatherCondition: String = "NONE") {
+        viewModelScope.launch {
+            try {
+                RetrofitClient.reservationApi.cancelReservation(
+                    rideId, reservationId, passengerId,
+                    weatherCancellation = weatherCondition != "NONE"
+                )
                 loadPassengerReservations(passengerId, reset = true)
             } catch (e: Exception) {
                 _error_passanger.value = "Erro ao cancelar reserva"
