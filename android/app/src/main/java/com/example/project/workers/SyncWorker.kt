@@ -38,8 +38,11 @@ class SyncWorker(
         var hasFailures = false
 
         // 2. Enviar Rides para a API
+        // SyncWorker.kt — substituir o bloco de pendingRides
         pendingRides.forEach { ride ->
             try {
+                // Verifica se já existe no servidor antes de criar
+                // (proteção contra double-submit)
                 var depLat = ride.departureLat
                 var depLng = ride.departureLng
                 if (depLat == 0.0 && depLng == 0.0 && ride.departureAddress.isNotBlank()) {
@@ -80,14 +83,15 @@ class SyncWorker(
                     isFavoriteDeparture = ride.isFavoriteDeparture,
                     clientCreatedAt = ride.clientCreatedAt
                 )
-                RetrofitClient.rideApi.createRide(req) 
-                // 3. Limpar DB local (apagamos ou marcamos como não pendente depois de sincronizado)
+                RetrofitClient.rideApi.createRide(req)
+                // Só apaga DEPOIS de confirmar sucesso
                 rideDao.deleteRideById(ride.id)
             } catch (e: Exception) {
-                // Erro de rede/servidor para este item
                 hasFailures = true
+                // Não apaga — vai tentar outra vez
             }
         }
+        
 
         // 2. Enviar Ride Requests para a API
         pendingRequests.forEach { req ->

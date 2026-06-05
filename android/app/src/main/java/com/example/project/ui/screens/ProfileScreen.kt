@@ -56,6 +56,8 @@ fun ProfileScreen(
     var showReportDialog by remember { mutableStateOf(false) }
     var selectedReason by remember { mutableStateOf<ReportReason?>(null) }
 
+    val canReport by profileViewModel.canReport.collectAsState()
+
     LaunchedEffect(userId) {
         profileViewModel.loadProfile(userId)
         if (!isOwnProfile && currentUserId != null) {
@@ -164,6 +166,7 @@ fun ProfileScreen(
                     onAddVehicleClick = onAddVehicleClick,
                     reportedReasons = reportedReasons,
                     hasPendingWarning = hasPendingWarning,
+                    canReport = canReport,
                     onReportClick = { showReportDialog = true }
                 )
             }

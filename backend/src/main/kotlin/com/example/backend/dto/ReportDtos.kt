@@ -8,5 +8,6 @@ data class CreateReportRequest(
 
 data class ReportStatusResponse(
     val reportedReasons: List<String>,  // razões que o requester já reportou sobre o alvo
-    val hasPendingWarning: Boolean      // só true quando requesterId == targetId e tem reports pending
+    val hasPendingWarning: Boolean,      // só true quando requesterId == targetId e tem reports pending
+    val canReport: Boolean = false
 )

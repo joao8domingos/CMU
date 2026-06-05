@@ -64,10 +64,12 @@ class RideController(private val rideService: RideService) {
         ResponseEntity.badRequest().body(mapOf("error" to (e.message ?: "Erro desconhecido")))
     }
     
-
     @GetMapping("/{rideId}")
-    fun getRideById(@PathVariable rideId: String): ResponseEntity<RideResponse> {
-        val ride = rideService.getRideById(rideId)
+    fun getRideById(
+        @PathVariable rideId: String,
+        @RequestParam(required = false, defaultValue = "") occurrenceDate: String
+    ): ResponseEntity<RideResponse> {
+        val ride = rideService.getRideById(rideId, occurrenceDate)
         return if (ride != null) ResponseEntity.ok(ride) else ResponseEntity.notFound().build()
     }
 

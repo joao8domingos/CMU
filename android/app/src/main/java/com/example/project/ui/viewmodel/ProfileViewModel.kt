@@ -45,6 +45,8 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     private val _reportSuccess = MutableStateFlow(false)
     val reportSuccess: StateFlow<Boolean> = _reportSuccess.asStateFlow()
 
+    private val _canReport = MutableStateFlow(false)
+    val canReport: StateFlow<Boolean> = _canReport.asStateFlow()
 
     fun loadReportStatus(requesterId: String, targetId: String) {
         viewModelScope.launch {
@@ -52,6 +54,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                 val status = RetrofitClient.reportApi.getReportStatus(requesterId, targetId)
                 _reportedReasons.value = status.reportedReasons.toSet()
                 _hasPendingWarning.value = status.hasPendingWarning
+                _canReport.value = status.canReport  // ← novo
             } catch (_: Exception) { /* silent */ }
         }
     }

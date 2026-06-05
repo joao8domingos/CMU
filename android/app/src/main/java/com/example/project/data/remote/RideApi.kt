@@ -35,7 +35,10 @@ interface RideApi {
     ): List<RideResponse>
 
     @GET("/rides/{rideId}")
-    suspend fun getRideById(@Path("rideId") rideId: String): RideResponse
+    suspend fun getRideById(
+        @Path("rideId") rideId: String,
+        @Query("occurrenceDate") occurrenceDate: String = ""
+    ): RideResponse
 
     @GET("/rides/driver/pages/{driverUserId}")
     suspend fun getRidesByDriverPaged(

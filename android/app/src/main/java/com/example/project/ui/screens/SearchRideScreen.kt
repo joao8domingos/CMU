@@ -53,7 +53,7 @@ import java.util.*
 @Composable
 fun SearchRideScreen(
     onBackClick: () -> Unit,
-    onRideClick: (String) -> Unit,
+    onRideClick: (String, String) -> Unit,
     viewModel: SearchRideViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -483,7 +483,7 @@ fun SearchRideScreen(
                             RideResultCard(
                                 ride = ride,
                                 isWifi = isWifi,
-                                onClick = { onRideClick(ride.id) }
+                                onClick = { onRideClick(ride.id, state.date) }
                             )
                         }
 

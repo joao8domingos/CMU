@@ -28,6 +28,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.example.project.utils.NetworkUtils
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,9 +81,10 @@ fun MainScreen(
 
         Column(
             modifier = Modifier
+                .fillMaxSize() // 👈 Colocado no topo para ocupar o ecrã inteiro primeiro
                 .padding(paddingValues)
-                .padding(24.dp)
-                .fillMaxSize(),
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

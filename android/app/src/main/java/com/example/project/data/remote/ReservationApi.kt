@@ -23,7 +23,8 @@ interface ReservationApi {
     @GET("/rides/{rideId}/reservations/user/{passengerId}")
     suspend fun getUserReservation(
         @Path("rideId") rideId: String,
-        @Path("passengerId") passengerId: String
+        @Path("passengerId") passengerId: String,
+        @Query("occurrenceDate") occurrenceDate: String = ""
     ): ReservationResponse
 
     @GET("/rides/passenger/{passengerId}")
@@ -59,4 +60,10 @@ interface ReservationApi {
         @Path("reservationId") reservationId: String,
         @Body request: ConfirmAttendanceRequest
     ): ConfirmAttendanceResponse
+
+    @GET("/rides/{rideId}/occurrences")
+    suspend fun getOccurrences(
+        @Path("rideId") rideId: String,
+        @Query("driverUserId") driverUserId: String
+    ): Map<String, List<PassengerAttendanceDto>>
 }

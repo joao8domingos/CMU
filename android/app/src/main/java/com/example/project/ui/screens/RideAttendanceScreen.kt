@@ -65,7 +65,7 @@ fun RideAttendanceScreen(
                 }
             }
 
-            state.passengers.isEmpty() -> {
+            state.passengers.isEmpty() && state.occurrences.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(paddingValues),
                     contentAlignment = Alignment.Center
@@ -80,17 +80,59 @@ fun RideAttendanceScreen(
             }
 
             else -> {
-                LazyColumn(
-                    modifier = Modifier.padding(paddingValues).fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(state.passengers, key = { it.reservationId }) { passenger ->
-                        PassengerAttendanceCard(
-                            passenger = passenger,
-                            onPinChange = { viewModel.updatePin(passenger.reservationId, it) },
-                            onConfirm = { viewModel.confirmAttendance(rideId, passenger.reservationId) }
-                        )
+                if (state.isRecurring) {
+                    // viagem recorrente — mostra por ocorrência
+                    LazyColumn(
+                        modifier = Modifier.padding(paddingValues).fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        state.occurrences.entries
+                            .sortedBy { it.key }
+                            .forEach { (date, passengers) ->
+                                item {
+                                    Text(
+                                        text = "📅 $date",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                                if (passengers.isEmpty()) {
+                                    item {
+                                        Text(
+                                            "No passengers for this date.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 8.dp)
+                                        )
+                                    }
+                                } else {
+                                    items(passengers, key = { it.reservationId }) { passenger ->
+                                        PassengerAttendanceCard(
+                                            passenger = passenger,
+                                            onPinChange = { viewModel.updatePin(passenger.reservationId, it) },
+                                            onConfirm = { viewModel.confirmAttendance(rideId, passenger.reservationId) }
+                                        )
+                                    }
+                                }
+                            }
+                    }
+                } else {
+                    // viagem singular — comportamento anterior
+                    LazyColumn(
+                        modifier = Modifier.padding(paddingValues).fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(state.passengers, key = { it.reservationId }) { passenger ->
+                            PassengerAttendanceCard(
+                                passenger = passenger,
+                                onPinChange = { viewModel.updatePin(passenger.reservationId, it) },
+                                onConfirm = { viewModel.confirmAttendance(rideId, passenger.reservationId) }
+                            )
+                        }
                     }
                 }
             }

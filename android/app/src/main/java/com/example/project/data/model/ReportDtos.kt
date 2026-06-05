@@ -8,7 +8,8 @@ data class CreateReportRequest(
 
 data class ReportStatusResponse(
     val reportedReasons: List<String>,
-    val hasPendingWarning: Boolean
+    val hasPendingWarning: Boolean,
+    val canReport: Boolean = false
 )
 
 enum class ReportReason(val displayName: String) {

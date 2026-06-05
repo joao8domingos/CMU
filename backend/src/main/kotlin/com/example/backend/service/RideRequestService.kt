@@ -86,30 +86,48 @@ class RideRequestService(
         // raio de partida
         if (haversineKm(req.departureLat, req.departureLng, ride.departureLat, ride.departureLng)
             > req.departureRadiusKm) return false
-
+    
         // raio de chegada
         if (haversineKm(req.arrivalLat, req.arrivalLng, ride.arrivalLat, ride.arrivalLng)
             > req.arrivalRadiusKm) return false
-
-        // data conforme recorrência
+    
+        // verificação de data considerando recorrência da VIAGEM
         val rideDateStr = ride.departureTime.substringBefore(" ").trim()
-        when (req.recurrence) {
-            "NONE"   -> if (rideDateStr != req.departureDate) return false
-            "WEEKLY" -> if (getDayOfWeek(rideDateStr) != getDayOfWeek(req.departureDate)) return false
-            "DAILY"  -> { /* qualquer data serve */ }
+        val requestDate = req.departureDate
+    
+        val dateMatches = when (ride.recurrence) {
+            "DAILY"  -> isDateAfterOrEqual(requestDate, rideDateStr)
+            "WEEKLY" -> isDateAfterOrEqual(requestDate, rideDateStr) &&
+                        getDayOfWeek(requestDate) == getDayOfWeek(rideDateStr)
+            else -> when (req.recurrence) {
+                "NONE"   -> rideDateStr == requestDate
+                "WEEKLY" -> getDayOfWeek(rideDateStr) == getDayOfWeek(requestDate)
+                "DAILY"  -> true
+                else     -> rideDateStr == requestDate
+            }
         }
-
+        if (!dateMatches) return false
+    
         // janela horária
         val rideMin    = parseTimeToMinutes(ride.departureTime.substringAfter(" ").trim())
         val desiredMin = parseTimeToMinutes(req.departureTime)
         if (rideMin < desiredMin - req.toleranceBeforeMin) return false
         if (rideMin > desiredMin + req.toleranceAfterMin)  return false
-
+    
         // custo máximo
         val cost = req.maxCost
         if (cost != null && ride.cost > cost) return false
-
+    
         return true
+    }
+
+    private fun isDateAfterOrEqual(date: String, startDate: String): Boolean {
+        return try {
+            val sdf = java.text.SimpleDateFormat("dd/MM/yyyy")
+            val d = sdf.parse(date) ?: return false
+            val start = sdf.parse(startDate) ?: return false
+            !d.before(start)
+        } catch (_: Exception) { false }
     }
 
     private fun getDayOfWeek(ddmmyyyy: String): Int = try {

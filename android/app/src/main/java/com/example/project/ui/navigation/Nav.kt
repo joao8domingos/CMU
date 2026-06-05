@@ -28,6 +28,12 @@ import com.example.project.ui.viewmodel.AuthViewModel
 import com.example.project.ui.viewmodel.MyRidesViewModel
 import com.example.project.ui.viewmodel.ProfileViewModel
 import com.example.project.ui.viewmodel.UsersViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator // Usa material se não usares Material 3
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 
 sealed class Screen(val route: String) {
     object Login : Screen("login")
@@ -47,8 +53,8 @@ sealed class Screen(val route: String) {
         fun createRoute(userId: String, isOwn: Boolean) = "profile/$userId/$isOwn"
     }
 
-    object RideDetail : Screen("ride_detail/{rideId}") {
-        fun createRoute(rideId: String) = "ride_detail/$rideId"
+    object RideDetail : Screen("ride_detail/{rideId}?date={date}") {
+        fun createRoute(rideId: String, date: String = "") = "ride_detail/$rideId?date=$date"
     }
 
     object RideAttendance : Screen("ride_attendance/{rideId}") {
@@ -63,6 +69,16 @@ fun AppNavigation() {
     val profileViewModel: ProfileViewModel = viewModel()
     val usersViewModel: UsersViewModel = viewModel()
     val myRidesViewModel: MyRidesViewModel = viewModel()
+
+    val sessionValidated by authViewModel.sessionValidated.collectAsState()
+
+    // Enquanto valida a sessão, mostra um splash simples
+    if (!sessionValidated) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
     val startDestination = if (authViewModel.isLoggedIn()) {
         Screen.Main.route
@@ -129,13 +145,16 @@ fun AppNavigation() {
         composable(Screen.SearchRide.route) {
             SearchRideScreen(
                 onBackClick = { navController.popBackStack() },
-                onRideClick = { rideId ->
-                    navController.navigate(Screen.RideDetail.createRoute(rideId))
+                onRideClick = { rideId, date ->
+                    navController.navigate(Screen.RideDetail.createRoute(rideId, date))
                 }
             )
         }
 
+
+
         composable(Screen.Account.route) {
+            val ownProfileViewModel: ProfileViewModel = viewModel(key = "own_profile_viewmodel")
             ProfileScreen(
                 userId = authViewModel.currentUserId ?: "",
                 isOwnProfile = true,
@@ -149,25 +168,32 @@ fun AppNavigation() {
                 },
                 onSettingsClick = { navController.navigate(Screen.Settings.route) },
                 onAddVehicleClick = { navController.navigate(Screen.AddVehicle.route) },
-                profileViewModel = profileViewModel
+                profileViewModel = ownProfileViewModel
             )
         }
 
+
         composable(Screen.AddVehicle.route) {
+            val ownProfileViewModel: ProfileViewModel = viewModel(key = "own_profile_viewmodel")
             AddVehicle(
                 userId = authViewModel.currentUserId ?: "",
-                viewModel = profileViewModel,
+                viewModel = ownProfileViewModel,
                 onBackClick = { navController.popBackStack() }
             )
         }
 
         composable(
             route = Screen.RideDetail.route,
-            arguments = listOf(navArgument("rideId") { type = NavType.StringType })
+            arguments = listOf(
+                navArgument("rideId") { type = NavType.StringType },
+                navArgument("date") { type = NavType.StringType; defaultValue = "" }
+            )
         ) { backStackEntry ->
             val rideId = backStackEntry.arguments?.getString("rideId") ?: ""
+            val date = backStackEntry.arguments?.getString("date") ?: ""
             RideDetailScreen(
                 rideId = rideId,
+                initialDate = date,
                 onBackClick = { navController.popBackStack() },
                 onDriverClick = { userId ->
                     navController.navigate(Screen.Profile.createRoute(userId, false))

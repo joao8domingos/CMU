@@ -14,5 +14,6 @@ data class Reservation(
     val amountPaid: Double = 0.0,
     val createdAt: String = "",
     val confirmationPin: String = "",      
-    val attended: Boolean? = null,           
+    val attended: Boolean? = null,   
+    val occurrenceDate: String = ""        
 )

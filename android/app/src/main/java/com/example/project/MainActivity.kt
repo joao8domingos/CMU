@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scheduleWeatherCheck() {
-        val request = PeriodicWorkRequestBuilder<WeatherCheckWorker>(30, TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<WeatherCheckWorker>(15, TimeUnit.MINUTES)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun scheduleRideRequestMatch() {
-        val request = PeriodicWorkRequestBuilder<RideRequestMatchWorker>(30, TimeUnit.MINUTES)
+        val request = PeriodicWorkRequestBuilder<RideRequestMatchWorker>(15, TimeUnit.MINUTES)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)

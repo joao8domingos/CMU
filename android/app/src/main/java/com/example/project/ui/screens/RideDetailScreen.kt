@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -36,11 +35,28 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 import com.example.project.data.model.UserSession
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RideDetailScreen(
     rideId: String,
+    initialDate: String = "",
     onBackClick: () -> Unit,
     onDriverClick: (userId: String) -> Unit,
     viewModel: RideDetailViewModel = viewModel()
@@ -49,7 +65,8 @@ fun RideDetailScreen(
     val context = LocalContext.current
     val isWifi = remember { NetworkUtils.isOnWifi(context) }
 
-    LaunchedEffect(rideId) { viewModel.loadRide(rideId) }
+    LaunchedEffect(rideId) { viewModel.loadRide(rideId, initialDate) }
+    //LaunchedEffect(rideId) { viewModel.loadRide(rideId) }
 
     state.successMessage?.let { msg ->
         LaunchedEffect(msg) {
@@ -175,14 +192,24 @@ fun RideDetailScreen(
                             Text(stringResource(R.string.ride_detail_departure_time),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(ride.departureTime, style = MaterialTheme.typography.bodyMedium,
+                            val displayDepartureTime = if (ride.recurrence != "NONE" && state.selectedOccurrenceDate.isNotBlank()) {
+                                "${state.selectedOccurrenceDate} ${ride.departureTime.substringAfter(" ").trim()}"
+                            } else {
+                                ride.departureTime
+                            }
+                            Text(displayDepartureTime, style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium)
                         }
                         Column {
                             Text(stringResource(R.string.ride_detail_arrival_time),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(ride.estimatedArrivalTime, style = MaterialTheme.typography.bodyMedium,
+                            val displayArrivalTime = if (ride.recurrence != "NONE" && state.selectedOccurrenceDate.isNotBlank()) {
+                                "${state.selectedOccurrenceDate} ${ride.estimatedArrivalTime.substringAfter(" ").trim()}"
+                            } else {
+                                ride.estimatedArrivalTime
+                            }
+                            Text(displayArrivalTime, style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium)
                         }
                     }
@@ -452,6 +479,9 @@ fun RideDetailScreen(
                 }
             }
 
+
+
+
             // ===== SECÇÃO: RESERVA =====
             item {
                 DetailSection(
@@ -522,7 +552,51 @@ fun RideDetailScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                         }
 
-                        val canReserve = state.userBalance >= ride.cost && ride.availableSeats > 0
+                        val ride = state.ride
+                        if (ride != null && ride.recurrence != "NONE" && state.availableOccurrences.isNotEmpty()) {
+                            Text(
+                                "Select occurrence date",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            var expanded by remember { mutableStateOf(false) }
+                            ExposedDropdownMenuBox(
+                                expanded = expanded,
+                                onExpandedChange = { expanded = !expanded }
+                            ) {
+                                OutlinedTextField(
+                                    value = state.selectedOccurrenceDate,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Date") },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                                    modifier = Modifier
+                                        .menuAnchor()
+                                        .fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = expanded,
+                                    onDismissRequest = { expanded = false }
+                                ) {
+                                    state.availableOccurrences.forEach { date ->
+                                        DropdownMenuItem(
+                                            text = { Text(date) },
+                                            onClick = {
+                                                viewModel.setOccurrenceDate(date)
+                                                expanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+
+
+
+                        val canReserve = ride != null && state.userBalance >= (ride.cost ?: 0.0) && (ride.availableSeats ?: 0) > 0
                         Button(
                             onClick = { viewModel.reserve() },
                             enabled = canReserve && !state.isReserving,
@@ -537,16 +611,16 @@ fun RideDetailScreen(
                             } else {
                                 Icon(Icons.Default.ConfirmationNumber, null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.ride_detail_reserve_button, ride.cost))
+                                Text(stringResource(R.string.ride_detail_reserve_button, ride?.cost ?: 0.0))
                             }
                         }
 
-                        if (!canReserve && ride.availableSeats == 0) {
+                        if (!canReserve && (ride?.availableSeats ?: 0) == 0) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(stringResource(R.string.ride_detail_no_seats),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error)
-                        } else if (!canReserve && state.userBalance < ride.cost) {
+                        } else if (!canReserve && state.userBalance < (ride?.cost ?: 0.0)) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(stringResource(R.string.ride_detail_insufficient_balance),
                                 style = MaterialTheme.typography.bodySmall,
