@@ -250,7 +250,7 @@ deadline because the weather condition was violated.
 passenger has an active reservation. Both driver and passenger accounts
 available.
 
-Log in as the passenger. Tap the person icon and navigate to "As minhas
+Log in as the passenger. Navigate to "As minhas
 Viagens" → "🧍 Passageiro". The reservation card for the past ride appears with
 status "● Ativa" and the route and departure time visible. Navigate back to the
 main menu and tap "Users". Search for the driver's username. Tap the driver's
@@ -305,24 +305,23 @@ plataforma." The rest of the profile remains unchanged.
 **Requirements:** Driver account and two passenger accounts, all with sufficient
 balance. Backend running.
 
-Log in as the driver. Tap "Criar Viagem". Fill in departure "Marquês de
-Pombal, Lisboa" and arrival "Oriente, Lisboa". Set departure date to next
+Log in as the driver. Tap "Criar Viagem". Fill in departure "Avenida da Liberdade, Lisboa" and arrival "Oriente, Lisboa". Set departure date to next
 Monday (e.g. 08/06/2026), time 08:00, estimated arrival 08:30. In the
 recurrence section select "Semanal". Fill in plate, cost 3, capacity 2. Tap
 "Criar Viagem".
 
-Log out and log in as passenger 1. Search for rides near "Marquês de Pombal,
+Log out and log in as passenger 1. Search for rides near "Avenida da Liberdade,
 Lisboa". The recurring ride appears in results with a "Semanal" badge. Tap the
 ride card. In the Reservation section a dropdown labelled "Date" appears listing
-the next 14 weekly occurrences. Select the first occurrence date (08/06/2026).
+the next 14 weekly occurrences. Select the one of occurrence date (15/06/2026).
 Tap "Reservar e Pagar (€3.00)". The balance decreases by €3.00 and a "Reserva
 ativa" card confirms the booking with the selected occurrence date shown.
 
-Log out and log in as passenger 2. Navigate to the same ride. Select the second
-occurrence date (15/06/2026) from the dropdown. Tap "Reservar e Pagar (€3.00)".
+Log out and log in as passenger 2. Navigate to the same ride. Select the third
+occurrence date (22/06/2026) from the dropdown. Tap "Reservar e Pagar (€3.00)".
 The booking succeeds. Navigate back and tap the same ride again. Select
-08/06/2026. The available seats counter shows 1 out of 2 (passenger 1 already
-booked that date). Select 15/06/2026. The counter also shows 1 out of 2
+15/06/2026. The available seats counter shows 1 out of 2 (passenger 1 already
+booked that date). Select 22/06/2026. The counter also shows 1 out of 2
 (independent seat count per occurrence).
 
 **Expected observable behaviour:**
@@ -344,7 +343,7 @@ offline adaptation as ride creation). Type "Saldanha, Lisboa" for departure and
 15 minutes before and after. Select recurrence "Sem recorrência". Tap "Criar
 Pedido de Viagem". The app returns to the main menu.
 
-Tap "Operações Pendentes". Two cards appear: one orange card labelled "🧍 Pedido
+Tap "Operações Pendentes". Appears one card labelled "🧍 Pedido
 de Viagem" with the typed addresses, date, and offline creation timestamp. Tap
 the back button to return to the main menu.
 
