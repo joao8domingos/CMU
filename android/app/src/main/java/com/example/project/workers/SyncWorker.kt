@@ -201,10 +201,35 @@ class SyncWorker(
                         // Atualiza o mapa local com a nova versão
                         clientVersions[ride.id] = ride.version
                         
-                        // Formata a mensagem de notificação
+                        // Atualiza na Base de Dados Local
                         if (ride.status == "CANCELLED") {
+                            rideDao.deleteRideById(ride.id)
                             notificationMsg += "A viagem para ${ride.arrivalAddress} foi cancelada.\n"
                         } else {
+                            val newEntity = com.example.project.data.entity.RideEntity(
+                                id = ride.id,
+                                driverUserId = ride.driverUserId,
+                                departureLat = ride.departureLat,
+                                departureLng = ride.departureLng,
+                                departureAddress = ride.departureAddress,
+                                arrivalLat = ride.arrivalLat,
+                                arrivalLng = ride.arrivalLng,
+                                arrivalAddress = ride.arrivalAddress,
+                                departureTime = ride.departureTime,
+                                estimatedArrivalTime = ride.estimatedArrivalTime,
+                                cost = ride.cost,
+                                capacity = ride.capacity,
+                                cancellationDeadlineHours = ride.cancellationDeadlineHours,
+                                recurrence = ride.recurrence,
+                                vehiclePlate = ride.vehiclePlate,
+                                vehiclePhotosJson = gson.toJson(ride.vehiclePhotosBase64),
+                                departurePhotoBase64 = ride.departurePhotoBase64,
+                                arrivalPhotoBase64 = ride.arrivalPhotoBase64,
+                                notes = ride.notes,
+                                isFavoriteDeparture = ride.isFavoriteDeparture,
+                                isPendingSync = false
+                            )
+                            rideDao.insertRide(newEntity)
                             notificationMsg += "Alterações na viagem para ${ride.arrivalAddress}.\n"
                         }
                     }
